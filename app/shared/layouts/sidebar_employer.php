@@ -1,0 +1,29 @@
+<?php
+/**
+ * Sidebar — Employer Dashboard
+ */
+$currentPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+$menuItems = [
+    ['url' => '/employer/dashboard', 'icon' => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z', 'label' => 'Dashboard'],
+    ['url' => '/employer/profile',   'icon' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4', 'label' => 'Company Profile'],
+    ['url' => '/employer/jobs',      'icon' => 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z', 'label' => 'My Job Listings'],
+    ['url' => '/employer/jobs/create','icon' => 'M12 4v16m8-8H4', 'label' => 'Post a Job'],
+];
+?>
+
+<aside class="w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-4rem)] hidden lg:block shrink-0">
+    <nav class="p-4 space-y-1">
+        <p class="px-3 mb-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Employer Panel</p>
+        <?php foreach ($menuItems as $item): ?>
+            <?php $isActive = $currentPath === $item['url']; ?>
+            <a href="<?= $item['url'] ?>"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors <?= $isActive ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' ?>">
+                <svg class="w-5 h-5 <?= $isActive ? 'text-primary-500' : 'text-gray-400' ?>" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="<?= $item['icon'] ?>"/>
+                </svg>
+                <?= $item['label'] ?>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+</aside>

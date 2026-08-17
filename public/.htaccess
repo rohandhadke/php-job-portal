@@ -1,0 +1,26 @@
+# Apache URL Rewriting
+# Routes all requests through index.php (front controller pattern)
+# Not needed when using PHP's built-in server: php -S localhost:8000 -t public/
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Redirect to HTTPS in production (uncomment when ready)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # If the requested file or directory exists, serve it directly
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+
+    # Otherwise, route through front controller
+    RewriteRule ^(.*)$ index.php [QSA,L]
+</IfModule>
+
+# Security: prevent directory listing
+Options -Indexes
+
+# Security: prevent access to hidden files
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
