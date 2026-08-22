@@ -96,6 +96,36 @@ if (empty($migrationFiles)) {
             }
         }
     }
+
+    // Ensure max_job_posts column exists in job_listing_plans for existing databases
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM `job_listing_plans` LIKE 'max_job_posts'")->fetchAll();
+        if (empty($cols)) {
+            $pdo->exec("ALTER TABLE `job_listing_plans` ADD COLUMN `max_job_posts` INT UNSIGNED NOT NULL DEFAULT 1 AFTER `currency`");
+            info("Added missing column `max_job_posts` to `job_listing_plans`.");
+        }
+    } catch (PDOException $e) {
+        // Table may not exist yet or error handled
+    }
+
+    // Ensure salary_range, requirements, and deadline columns exist on jobs table
+    $jobPatches = [
+        'salary_range' => "ALTER TABLE `jobs` ADD COLUMN `salary_range` VARCHAR(100) NULL AFTER `job_type`",
+        'requirements' => "ALTER TABLE `jobs` ADD COLUMN `requirements` TEXT NULL AFTER `description`",
+        'deadline'     => "ALTER TABLE `jobs` ADD COLUMN `deadline` DATE NULL AFTER `is_featured`",
+    ];
+
+    foreach ($jobPatches as $colName => $alterSql) {
+        try {
+            $cols = $pdo->query("SHOW COLUMNS FROM `jobs` LIKE '{$colName}'")->fetchAll();
+            if (empty($cols)) {
+                $pdo->exec($alterSql);
+                info("Added missing column `{$colName}` to `jobs`.");
+            }
+        } catch (PDOException $e) {
+            // Table may not exist yet or error handled
+        }
+    }
 }
 
 echo "\n── Seeders ────────────────────────────────\n";
@@ -117,6 +147,15 @@ if (empty($seederFiles)) {
                 $errors++;
             }
         }
+    }
+
+    // Ensure default admin password hash is properly set to Admin@123
+    try {
+        $adminHash = password_hash('Admin@123', PASSWORD_DEFAULT);
+        $pdo->prepare("UPDATE `users` SET `password_hash` = ? WHERE `email` = 'admin@jobportal.com'")->execute([$adminHash]);
+        info("Admin account (admin@jobportal.com) password initialized to: Admin@123");
+    } catch (PDOException $e) {
+        // Table or user might not exist yet
     }
 }
 

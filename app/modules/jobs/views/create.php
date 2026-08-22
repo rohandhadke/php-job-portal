@@ -4,7 +4,13 @@ include BASE_PATH . '/app/shared/layouts/header.php';
 ?>
 
 <div class="flex min-h-[calc(100vh-4rem)]">
-    <?php include BASE_PATH . '/app/shared/layouts/sidebar_employer.php'; ?>
+    <?php 
+    if (Auth::isAdmin()) {
+        include BASE_PATH . '/app/shared/layouts/sidebar_admin.php';
+    } else {
+        include BASE_PATH . '/app/shared/layouts/sidebar_employer.php';
+    }
+    ?>
 
     <main class="flex-1 p-6 lg:p-8 max-w-4xl">
         <div class="mb-6">
@@ -157,7 +163,9 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                     <span class="w-3 h-3 bg-emerald-500 rounded-full animate-ping"></span>
                     <p class="text-sm font-medium text-emerald-900">
                         Active Plan: <span class="font-bold"><?= e($activePlan['plan_name']) ?></span> — 
-                        <span class="font-bold text-emerald-700"><?= $activePlan['remaining_posts'] ?> post(s) remaining</span>
+                        <span class="font-bold text-emerald-700">
+                            <?= is_numeric($activePlan['remaining_posts']) ? $activePlan['remaining_posts'] . ' post(s) remaining' : $activePlan['remaining_posts'] ?>
+                        </span>
                     </p>
                 </div>
             </div>
@@ -166,12 +174,22 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                 <?= csrf_field() ?>
 
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-5">
-                    <!-- Title -->
-                    <div>
-                        <label for="title" class="block text-sm font-medium text-gray-700 mb-1.5">Job Title *</label>
-                        <input type="text" id="title" name="title" value="<?= old('title') ?>" required
-                               placeholder="e.g. Senior Full Stack Developer"
-                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                    <!-- Title & Company Name (Admin) -->
+                    <div class="grid grid-cols-1 <?= Auth::isAdmin() ? 'md:grid-cols-2' : '' ?> gap-5">
+                        <div>
+                            <label for="title" class="block text-sm font-medium text-gray-700 mb-1.5">Job Title *</label>
+                            <input type="text" id="title" name="title" value="<?= old('title') ?>" required
+                                   placeholder="e.g. Senior Full Stack Developer"
+                                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                        </div>
+                        <?php if (Auth::isAdmin()): ?>
+                        <div>
+                            <label for="company_name" class="block text-sm font-medium text-gray-700 mb-1.5">Company Name *</label>
+                            <input type="text" id="company_name" name="company_name" value="<?= old('company_name') ?>" required
+                                   placeholder="e.g. Google India, Tech Corp"
+                                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                        </div>
+                        <?php endif; ?>
                     </div>
 
                     <!-- Type & Category & Location -->
@@ -205,6 +223,26 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                         </div>
                     </div>
 
+                    <!-- External URL & Admin Features -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label for="external_apply_url" class="block text-sm font-medium text-gray-700 mb-1.5">External Apply URL (Optional)</label>
+                            <input type="url" id="external_apply_url" name="external_apply_url" value="<?= old('external_apply_url') ?>"
+                                   placeholder="e.g. https://company.com/careers/apply"
+                                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                            <p class="text-xs text-gray-400 mt-1">If set, applicants will be redirected to this link in a new tab instead of applying locally.</p>
+                        </div>
+                        <?php if (Auth::isAdmin()): ?>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Feature Job Listing</label>
+                            <label class="flex items-center gap-2 p-2.5 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer text-sm">
+                                <input type="checkbox" name="is_featured" value="1" class="rounded text-primary-600 focus:ring-primary-500">
+                                <span class="text-gray-700 font-medium">Pin this job to the top (Featured)</span>
+                            </label>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+
                     <!-- Salary & Deadline -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                         <div>
@@ -227,12 +265,18 @@ include BASE_PATH . '/app/shared/layouts/header.php';
 
                     <!-- Target Departments -->
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Target Departments (Select all that apply)</label>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-sm font-medium text-gray-700">Target Departments (Select all that apply)</label>
+                            <label class="flex items-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-700 cursor-pointer">
+                                <input type="checkbox" id="select-all-departments" class="rounded text-primary-600 focus:ring-primary-500 w-3.5 h-3.5">
+                                Select All
+                            </label>
+                        </div>
                         <p class="text-xs text-gray-500 mb-3">Students in these departments will receive instant notifications when this job is published.</p>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                             <?php foreach ($departments as $dept): ?>
                                 <label class="flex items-center gap-2 p-2.5 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer text-sm">
-                                    <input type="checkbox" name="department_ids[]" value="<?= $dept['id'] ?>" class="rounded text-primary-600 focus:ring-primary-500">
+                                    <input type="checkbox" name="department_ids[]" value="<?= $dept['id'] ?>" class="dept-checkbox rounded text-primary-600 focus:ring-primary-500">
                                     <span class="text-gray-700 font-medium"><?= e($dept['name']) ?></span>
                                 </label>
                             <?php endforeach; ?>
@@ -266,5 +310,19 @@ include BASE_PATH . '/app/shared/layouts/header.php';
         <?php endif; ?>
     </main>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('select-all-departments');
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function(e) {
+            const isChecked = e.target.checked;
+            document.querySelectorAll('.dept-checkbox').forEach(cb => {
+                cb.checked = isChecked;
+            });
+        });
+    }
+});
+</script>
 
 <?php include BASE_PATH . '/app/shared/layouts/footer.php'; ?>

@@ -75,13 +75,18 @@ class Course
         );
     }
 
-    public static function addStudyMaterial(int $courseId, string $title, string $filePath, ?string $fileType = null): string
+    public static function addStudyMaterial(int $courseId, string $title, string $filePath, ?string $materialType = 'document', ?int $uploadedBy = null): string
     {
+        $validTypes = ['notes', 'pyq', 'video', 'document', 'link'];
+        $type = in_array($materialType, $validTypes) ? $materialType : 'document';
+
         return db()->insert('study_materials', [
-            'course_id' => $courseId,
-            'title'     => $title,
-            'file_path' => $filePath,
-            'file_type' => $fileType,
+            'course_id'     => $courseId,
+            'title'         => $title,
+            'file_path'     => $filePath,
+            'material_type' => $type,
+            'uploaded_by'   => $uploadedBy ?: (Auth::check() ? Auth::id() : 1),
         ]);
     }
 }
+

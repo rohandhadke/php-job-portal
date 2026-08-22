@@ -75,7 +75,7 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                                     <p class="text-xs text-gray-400"><?= e($act['user_email']) ?> (<?= e($act['role_name']) ?>)</p>
                                 </div>
                             </div>
-                            <span class="text-xs text-gray-400 whitespace-nowrap"><?= timeAgo($act['created_at']) ?></span>
+                            <span class="text-xs text-gray-500 whitespace-nowrap"><?= formatDateTime($act['created_at']) ?></span>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -93,7 +93,7 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                             <div class="p-3 rounded-lg bg-amber-50 border border-amber-100 text-xs">
                                 <p class="font-semibold text-amber-900"><?= e($trig['type']) ?></p>
                                 <p class="text-amber-800 mt-1"><?= e($trig['message']) ?></p>
-                                <p class="text-amber-600 mt-1 text-[10px]"><?= timeAgo($trig['created_at']) ?></p>
+                                <p class="text-amber-600 mt-1 text-[10px]"><?= formatDateTime($trig['created_at']) ?></p>
                             </div>
                         <?php endforeach; ?>
                     </div>

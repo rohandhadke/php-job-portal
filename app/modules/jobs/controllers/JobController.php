@@ -17,9 +17,9 @@ class JobController
         $filters = [
             'q'             => trim($_GET['q'] ?? ''),
             'location'      => trim($_GET['location'] ?? ''),
-            'job_type'      => trim($_GET['job_type'] ?? ''),
-            'department_id' => (int) ($_GET['department_id'] ?? 0),
-            'category_id'   => (int) ($_GET['category_id'] ?? 0),
+            'job_type'      => $_GET['job_type'] ?? '',
+            'department_id' => is_array($_GET['department_id'] ?? null) ? $_GET['department_id'] : (int) ($_GET['department_id'] ?? 0),
+            'category_id'   => is_array($_GET['category_id'] ?? null) ? $_GET['category_id'] : (int) ($_GET['category_id'] ?? 0),
             'min_salary'    => (int) ($_GET['min_salary'] ?? 0),
         ];
 
@@ -77,9 +77,20 @@ class JobController
         $departments = db()->fetchAll("SELECT * FROM departments ORDER BY name");
         $categories  = Job::getCategories();
 
-        // Check if employer has remaining listing credits
-        require_once BASE_PATH . '/app/modules/employers/models/EmployerProfile.php';
-        $activePlan = EmployerProfile::getRemainingListings(Auth::id());
+        // Check if user is admin, if so bypass plan credits check
+        if (Auth::isAdmin()) {
+            $activePlan = [
+                'id' => null,
+                'plan_name' => 'Admin Unlimited',
+                'max_job_posts' => 9999,
+                'remaining_posts' => 'Unlimited',
+                'is_featured' => 0
+            ];
+        } else {
+            // Check if employer has remaining listing credits
+            require_once BASE_PATH . '/app/modules/employers/models/EmployerProfile.php';
+            $activePlan = EmployerProfile::getRemainingListings(Auth::id());
+        }
 
         view('jobs/create', [
             'pageTitle'   => 'Post a Job',
@@ -101,6 +112,7 @@ class JobController
             'description'  => 'required|min:20',
             'job_type'     => 'required',
             'location'     => 'required|min:2',
+            'external_apply_url' => 'nullable|url',
         ]);
 
         if ($v->fails()) {
@@ -109,51 +121,68 @@ class JobController
             redirect('/employer/jobs/create');
         }
 
-        // Check plan quota
-        require_once BASE_PATH . '/app/modules/employers/models/EmployerProfile.php';
-        $plan = EmployerProfile::getRemainingListings(Auth::id());
+        $plan = null;
+        if (Auth::isAdmin()) {
+            $plan = [
+                'id' => null,
+                'is_featured' => !empty($_POST['is_featured']) ? 1 : 0
+            ];
+        } else {
+            // Check plan quota
+            require_once BASE_PATH . '/app/modules/employers/models/EmployerProfile.php';
+            $plan = EmployerProfile::getRemainingListings(Auth::id());
 
-        if (empty($plan)) {
-            flash('error', 'You need an active listing plan to post jobs. Please purchase a plan first.');
-            redirect('/employer/jobs/create');
+            if (empty($plan)) {
+                flash('error', 'You need an active listing plan to post jobs. Please purchase a plan first.');
+                redirect('/employer/jobs/create');
+            }
         }
 
         $db = db();
         $db->beginTransaction();
 
         try {
-            // Create the job
-            $jobId = Job::create([
-                'employer_id'  => Auth::id(),
-                'title'        => trim($_POST['title']),
-                'description'  => Validator::sanitizeHtml($_POST['description']),
-                'job_type'     => $_POST['job_type'],
-                'location'     => trim($_POST['location']),
-                'salary_range' => trim($_POST['salary_range'] ?? ''),
-                'salary_min'   => !empty($_POST['salary_min']) ? (int) $_POST['salary_min'] : null,
-                'salary_max'   => !empty($_POST['salary_max']) ? (int) $_POST['salary_max'] : null,
-                'category_id'  => !empty($_POST['category_id']) ? (int) $_POST['category_id'] : null,
-                'requirements' => trim($_POST['requirements'] ?? ''),
-                'is_featured'  => !empty($plan['is_featured']) ? 1 : 0,
-                'status'       => 'active',
-                'deadline'     => !empty($_POST['deadline']) ? $_POST['deadline'] : null,
-            ]);
+        $jobData = [
+            'employer_id'  => Auth::id(),
+            'title'        => trim($_POST['title']),
+            'description'  => Validator::sanitizeHtml($_POST['description']),
+            'job_type'     => $_POST['job_type'],
+            'location'     => trim($_POST['location']),
+            'salary_range' => trim($_POST['salary_range'] ?? ''),
+            'salary_min'   => !empty($_POST['salary_min']) ? (int) $_POST['salary_min'] : null,
+            'salary_max'   => !empty($_POST['salary_max']) ? (int) $_POST['salary_max'] : null,
+            'category_id'  => !empty($_POST['category_id']) ? (int) $_POST['category_id'] : null,
+            'requirements' => trim($_POST['requirements'] ?? ''),
+            'external_apply_url' => !empty($_POST['external_apply_url']) ? trim($_POST['external_apply_url']) : null,
+            'is_featured'  => Auth::isAdmin() ? (!empty($_POST['is_featured']) ? 1 : 0) : (!empty($plan['is_featured']) ? 1 : 0),
+            'status'       => 'active',
+            'deadline'     => !empty($_POST['deadline']) ? $_POST['deadline'] : null,
+        ];
+
+        if (Auth::isAdmin() && !empty($_POST['company_name'])) {
+            $jobData['company_name'] = trim($_POST['company_name']);
+        }
+
+        // Create the job
+        $jobId = Job::create($jobData);
 
             // Sync departments
             if (!empty($_POST['department_ids']) && is_array($_POST['department_ids'])) {
                 Job::syncDepartments((int) $jobId, $_POST['department_ids']);
             }
 
-            // Decrement plan quota
-            $db->query(
-                "UPDATE purchased_plans SET remaining_posts = remaining_posts - 1 WHERE id = ?",
-                [$plan['id']]
-            );
+            // Decrement plan quota (only for employers)
+            if (!Auth::isAdmin() && !empty($plan['id'])) {
+                $db->query(
+                    "UPDATE purchased_plans SET remaining_posts = remaining_posts - 1 WHERE id = ?",
+                    [$plan['id']]
+                );
 
-            // Deactivate plan if no posts remaining
-            $remaining = $db->fetchColumn("SELECT remaining_posts FROM purchased_plans WHERE id = ?", [$plan['id']]);
-            if ($remaining <= 0) {
-                $db->update('purchased_plans', ['status' => 'exhausted'], 'id = ?', [$plan['id']]);
+                // Deactivate plan if no posts remaining
+                $remaining = $db->fetchColumn("SELECT remaining_posts FROM purchased_plans WHERE id = ?", [$plan['id']]);
+                if ($remaining <= 0) {
+                    $db->update('purchased_plans', ['status' => 'exhausted'], 'id = ?', [$plan['id']]);
+                }
             }
 
             $db->commit();
@@ -173,7 +202,7 @@ class JobController
             $db->rollBack();
             error_log("Job creation error: " . $e->getMessage());
             preserve_input();
-            flash('error', 'Failed to post job. Please try again.');
+            flash('error', 'Failed to post job: ' . $e->getMessage());
             redirect('/employer/jobs/create');
         }
     }
@@ -184,7 +213,7 @@ class JobController
     public function edit(string $id): void
     {
         $job = Job::find((int) $id);
-        if (!$job || $job['employer_id'] != Auth::id()) {
+        if (!$job || ($job['employer_id'] != Auth::id() && !Auth::isAdmin())) {
             flash('error', 'Job not found.');
             redirect('/employer/jobs');
         }
@@ -210,7 +239,7 @@ class JobController
     public function update(string $id): void
     {
         $job = Job::find((int) $id);
-        if (!$job || $job['employer_id'] != Auth::id()) {
+        if (!$job || ($job['employer_id'] != Auth::id() && !Auth::isAdmin())) {
             flash('error', 'Job not found.');
             redirect('/employer/jobs');
         }
@@ -220,6 +249,7 @@ class JobController
             'description' => 'required|min:20',
             'job_type'    => 'required',
             'location'    => 'required|min:2',
+            'external_apply_url' => 'nullable|url',
         ]);
 
         if ($v->fails()) {
@@ -228,7 +258,7 @@ class JobController
             redirect("/employer/jobs/{$id}/edit");
         }
 
-        Job::update((int) $id, [
+        $updateData = [
             'title'        => trim($_POST['title']),
             'description'  => Validator::sanitizeHtml($_POST['description']),
             'job_type'     => $_POST['job_type'],
@@ -238,9 +268,17 @@ class JobController
             'salary_max'   => !empty($_POST['salary_max']) ? (int) $_POST['salary_max'] : null,
             'category_id'  => !empty($_POST['category_id']) ? (int) $_POST['category_id'] : null,
             'requirements' => trim($_POST['requirements'] ?? ''),
+            'external_apply_url' => !empty($_POST['external_apply_url']) ? trim($_POST['external_apply_url']) : null,
             'status'       => $_POST['status'] ?? $job['status'],
             'deadline'     => !empty($_POST['deadline']) ? $_POST['deadline'] : null,
-        ]);
+        ];
+
+        if (Auth::isAdmin()) {
+            $updateData['is_featured'] = !empty($_POST['is_featured']) ? 1 : 0;
+            $updateData['company_name'] = !empty($_POST['company_name']) ? trim($_POST['company_name']) : null;
+        }
+
+        Job::update((int) $id, $updateData);
 
         if (isset($_POST['department_ids']) && is_array($_POST['department_ids'])) {
             Job::syncDepartments((int) $id, $_POST['department_ids']);
@@ -282,6 +320,12 @@ class JobController
 
         // Interest tracking
         ActivityLogger::log(Auth::id(), 'apply', 'job', (int) $id);
+
+        if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
+            header('Content-Type: application/json');
+            echo json_encode(['success' => true]);
+            exit;
+        }
 
         flash('success', 'Application submitted successfully!');
         redirect("/jobs/{$id}");

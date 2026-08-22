@@ -53,7 +53,7 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 lg:p-8">
                     <h2 class="text-lg font-semibold text-gray-900 mb-4">Job Description</h2>
                     <div class="prose prose-gray max-w-none prose-headings:text-gray-900 prose-a:text-primary-600 text-sm leading-relaxed">
-                        <?= $job['description'] ?>
+                        <?= nl2br($job['description']) ?>
                     </div>
                 </div>
 
@@ -84,44 +84,77 @@ include BASE_PATH . '/app/shared/layouts/header.php';
             <aside class="w-full lg:w-80 shrink-0 space-y-6">
                 <!-- Apply / Save Actions -->
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-                    <?php if (Auth::check() && Auth::isStudent()): ?>
-                        <?php if ($hasApplied): ?>
+                    <?php if (!empty($job['external_apply_url'])): ?>
+                        <?php if (Auth::check() && Auth::isStudent() && $hasApplied): ?>
                             <div class="flex items-center gap-2 px-4 py-3 bg-emerald-50 text-emerald-700 rounded-lg mb-4">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 <span class="text-sm font-medium">You've applied to this job</span>
                             </div>
+                            <a href="<?= e($job['external_apply_url']) ?>" target="_blank" rel="noopener noreferrer"
+                               class="w-full py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg text-center shadow-sm transition-all mb-3 flex items-center justify-center gap-2">
+                                Go to other site
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                            </a>
                         <?php else: ?>
-                            <?php
-                            $deadlinePassed = !empty($job['deadline']) && strtotime($job['deadline']) < time();
-                            ?>
-                            <?php if ($deadlinePassed): ?>
-                                <div class="px-4 py-3 bg-red-50 text-red-700 rounded-lg mb-4 text-sm">Deadline has passed</div>
-                            <?php else: ?>
-                                <form action="/jobs/<?= $job['id'] ?>/apply" method="POST">
-                                    <?= csrf_field() ?>
-                                    <button type="submit" onclick="return confirm('Apply to this job?')"
-                                            class="w-full py-3 bg-gradient-to-r from-primary-500 to-purple-600 text-white font-semibold rounded-lg hover:from-primary-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all mb-3">
-                                        Apply Now
-                                    </button>
-                                </form>
-                            <?php endif; ?>
+                            <a href="<?= e($job['external_apply_url']) ?>" target="_blank" rel="noopener noreferrer"
+                               onclick="trackExternalApply(event, <?= $job['id'] ?>, <?= (Auth::check() && Auth::isStudent()) ? 'true' : 'false' ?>)"
+                               class="w-full py-3 bg-gradient-to-r from-primary-500 to-purple-600 text-white font-semibold rounded-lg text-center hover:from-primary-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all mb-3 flex items-center justify-center gap-2">
+                                Apply on other site
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                            </a>
                         <?php endif; ?>
+                        <?php if (Auth::check() && Auth::isStudent()): ?>
+                            <form action="/jobs/<?= $job['id'] ?>/<?= $hasSaved ? 'unsave' : 'save' ?>" method="POST">
+                                <?= csrf_field() ?>
+                                <button type="submit"
+                                        class="w-full py-2.5 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                                    <svg class="w-5 h-5 <?= $hasSaved ? 'text-primary-500' : 'text-gray-400' ?>" fill="<?= $hasSaved ? 'currentColor' : 'none' ?>" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                                    </svg>
+                                    <?= $hasSaved ? 'Saved' : 'Save Job' ?>
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <?php if (Auth::check() && Auth::isStudent()): ?>
+                            <?php if ($hasApplied): ?>
+                                <div class="flex items-center gap-2 px-4 py-3 bg-emerald-50 text-emerald-700 rounded-lg mb-4">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span class="text-sm font-medium">You've applied to this job</span>
+                                </div>
+                            <?php else: ?>
+                                <?php
+                                $deadlinePassed = !empty($job['deadline']) && strtotime($job['deadline']) < time();
+                                ?>
+                                <?php if ($deadlinePassed): ?>
+                                    <div class="px-4 py-3 bg-red-50 text-red-700 rounded-lg mb-4 text-sm">Deadline has passed</div>
+                                <?php else: ?>
+                                    <form action="/jobs/<?= $job['id'] ?>/apply" method="POST">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" onclick="return confirm('Apply to this job?')"
+                                                class="w-full py-3 bg-gradient-to-r from-primary-500 to-purple-600 text-white font-semibold rounded-lg hover:from-primary-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all mb-3">
+                                            Apply Now
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
+                            <?php endif; ?>
 
-                        <form action="/jobs/<?= $job['id'] ?>/<?= $hasSaved ? 'unsave' : 'save' ?>" method="POST">
-                            <?= csrf_field() ?>
-                            <button type="submit"
-                                    class="w-full py-2.5 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
-                                <svg class="w-5 h-5 <?= $hasSaved ? 'text-primary-500' : 'text-gray-400' ?>" fill="<?= $hasSaved ? 'currentColor' : 'none' ?>" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
-                                </svg>
-                                <?= $hasSaved ? 'Saved' : 'Save Job' ?>
-                            </button>
-                        </form>
-                    <?php elseif (!Auth::check()): ?>
-                        <a href="/login" class="block w-full py-3 bg-gradient-to-r from-primary-500 to-purple-600 text-white font-semibold rounded-lg text-center hover:from-primary-600 hover:to-purple-700 shadow-md transition-all mb-3">
-                            Log in to Apply
-                        </a>
-                        <p class="text-xs text-gray-400 text-center">Don't have an account? <a href="/register" class="text-primary-600 font-medium">Sign up</a></p>
+                            <form action="/jobs/<?= $job['id'] ?>/<?= $hasSaved ? 'unsave' : 'save' ?>" method="POST">
+                                <?= csrf_field() ?>
+                                <button type="submit"
+                                        class="w-full py-2.5 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                                    <svg class="w-5 h-5 <?= $hasSaved ? 'text-primary-500' : 'text-gray-400' ?>" fill="<?= $hasSaved ? 'currentColor' : 'none' ?>" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                                    </svg>
+                                    <?= $hasSaved ? 'Saved' : 'Save Job' ?>
+                                </button>
+                            </form>
+                        <?php elseif (!Auth::check()): ?>
+                            <a href="/login" class="block w-full py-3 bg-gradient-to-r from-primary-500 to-purple-600 text-white font-semibold rounded-lg text-center hover:from-primary-600 hover:to-purple-700 shadow-md transition-all mb-3">
+                                Log in to Apply
+                            </a>
+                            <p class="text-xs text-gray-400 text-center">Don't have an account? <a href="/register" class="text-primary-600 font-medium">Sign up</a></p>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </div>
 
@@ -185,12 +218,50 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                         <p class="text-xs text-gray-500 mb-1">👥 <?= e($job['employee_count']) ?> employees</p>
                     <?php endif; ?>
                     <?php if (!empty($job['company_website'])): ?>
-                        <a href="<?= e($job['company_website']) ?>" target="_blank" rel="noopener" class="text-xs text-primary-600 hover:text-primary-700 font-medium">Visit website →</a>
+                        <a href="<?= e($job['company_website']) ?>" target="_blank" rel="noopener noreferrer" class="mt-3 text-xs text-primary-600 font-semibold flex items-center gap-1 hover:underline">
+                            Visit website ↗
+                        </a>
                     <?php endif; ?>
                 </div>
             </aside>
         </div>
     </div>
 </main>
+
+<script>
+function trackExternalApply(event, jobId, isStudent) {
+    if (isStudent) {
+        event.preventDefault();
+        const url = event.currentTarget.href;
+        
+        // Disable button to prevent double clicks
+        const btn = event.currentTarget;
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '0.7';
+        btn.innerText = 'Redirecting...';
+
+        const formData = new FormData();
+        formData.append('_csrf_token', '<?= csrf_token() ?>');
+
+        fetch('/jobs/' + jobId + '/apply', {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(() => {
+            window.open(url, '_blank');
+            // Reload page to show applied state
+            setTimeout(() => {
+                location.reload();
+            }, 100);
+        })
+        .catch(() => {
+            // Fallback: open link anyway if network request fails
+            window.open(url, '_blank');
+            location.reload();
+        });
+    }
+}
+</script>
 
 <?php include BASE_PATH . '/app/shared/layouts/footer.php'; ?>

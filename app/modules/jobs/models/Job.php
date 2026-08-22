@@ -10,7 +10,10 @@ class Job
     public static function find(int $id): ?array
     {
         return db()->fetch(
-            "SELECT j.*, ep.company_name, ep.logo_path, ep.industry, ep.headquarters,
+            "SELECT j.id, j.employer_id, j.title, j.description, j.requirements, j.salary_range, j.salary_min, j.salary_max,
+                    j.job_type, j.location, j.experience_required, j.external_apply_url, j.status, j.is_placement_drive, j.is_featured,
+                    j.deadline, j.created_at, j.updated_at,
+                    COALESCE(j.company_name, ep.company_name) AS company_name, ep.logo_path, ep.industry, ep.headquarters,
                     ep.website AS company_website, ep.employee_count,
                     u.name AS employer_name
              FROM jobs j
@@ -44,20 +47,46 @@ class Job
 
         // Job type filter
         if (!empty($filters['job_type'])) {
-            $where[] = "j.job_type = ?";
-            $params[] = $filters['job_type'];
+            if (is_array($filters['job_type'])) {
+                $placeholders = implode(',', array_fill(0, count($filters['job_type']), '?'));
+                $where[] = "j.job_type IN ($placeholders)";
+                foreach ($filters['job_type'] as $val) {
+                    $params[] = $val;
+                }
+            } else {
+                $where[] = "j.job_type = ?";
+                $params[] = $filters['job_type'];
+            }
         }
 
         // Department filter
         if (!empty($filters['department_id'])) {
-            $where[] = "j.id IN (SELECT job_id FROM job_departments WHERE department_id = ?)";
-            $params[] = (int) $filters['department_id'];
+            if (is_array($filters['department_id'])) {
+                $ids = array_map('intval', $filters['department_id']);
+                $placeholders = implode(',', array_fill(0, count($ids), '?'));
+                $where[] = "j.id IN (SELECT job_id FROM job_departments WHERE department_id IN ($placeholders))";
+                foreach ($ids as $id) {
+                    $params[] = $id;
+                }
+            } else {
+                $where[] = "j.id IN (SELECT job_id FROM job_departments WHERE department_id = ?)";
+                $params[] = (int) $filters['department_id'];
+            }
         }
 
         // Category filter
         if (!empty($filters['category_id'])) {
-            $where[] = "j.category_id = ?";
-            $params[] = (int) $filters['category_id'];
+            if (is_array($filters['category_id'])) {
+                $ids = array_map('intval', $filters['category_id']);
+                $placeholders = implode(',', array_fill(0, count($ids), '?'));
+                $where[] = "j.category_id IN ($placeholders)";
+                foreach ($ids as $id) {
+                    $params[] = $id;
+                }
+            } else {
+                $where[] = "j.category_id = ?";
+                $params[] = (int) $filters['category_id'];
+            }
         }
 
         // Salary range
@@ -68,7 +97,10 @@ class Job
 
         $whereClause = implode(' AND ', $where);
 
-        $sql = "SELECT j.*, ep.company_name, ep.logo_path
+        $sql = "SELECT j.id, j.employer_id, j.title, j.description, j.requirements, j.salary_range, j.salary_min, j.salary_max,
+                       j.job_type, j.location, j.experience_required, j.external_apply_url, j.status, j.is_placement_drive, j.is_featured,
+                       j.deadline, j.created_at, j.updated_at,
+                       COALESCE(j.company_name, ep.company_name) AS company_name, ep.logo_path
                 FROM jobs j
                 LEFT JOIN employer_profiles ep ON ep.user_id = j.employer_id
                 WHERE {$whereClause}

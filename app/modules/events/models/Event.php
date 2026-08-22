@@ -7,10 +7,11 @@ class Event
     public static function find(int $id): ?array
     {
         return db()->fetch(
-            "SELECT e.*, cp.college_name, u.name AS organizer_name
+            "SELECT e.*, cp.college_name, u.name AS organizer_name,
+                    COALESCE(e.venue, '') AS location, e.start_at AS event_date
              FROM events e
-             LEFT JOIN college_profiles cp ON cp.user_id = e.college_id
-             LEFT JOIN users u ON u.id = e.college_id
+             LEFT JOIN users u ON u.id = e.organizer_id
+             LEFT JOIN college_profiles cp ON cp.user_id = e.organizer_id
              WHERE e.id = ?",
             [$id]
         );
@@ -29,13 +30,16 @@ class Event
 
         $whereClause = implode(' AND ', $where);
 
-        $sql = "SELECT e.*, cp.college_name, COUNT(er.id) AS attendee_count
+        $sql = "SELECT e.*, cp.college_name, u.name AS organizer_name,
+                       COALESCE(e.venue, '') AS location, e.start_at AS event_date,
+                       COUNT(er.id) AS attendee_count
                 FROM events e
-                LEFT JOIN college_profiles cp ON cp.user_id = e.college_id
+                LEFT JOIN users u ON u.id = e.organizer_id
+                LEFT JOIN college_profiles cp ON cp.user_id = e.organizer_id
                 LEFT JOIN event_registrations er ON er.event_id = e.id
                 WHERE {$whereClause}
                 GROUP BY e.id
-                ORDER BY e.event_date ASC";
+                ORDER BY e.start_at ASC";
 
         return db()->paginate($sql, $params, $page, $perPage);
     }
@@ -62,3 +66,4 @@ class Event
         ]);
     }
 }
+

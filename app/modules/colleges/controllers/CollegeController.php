@@ -13,9 +13,11 @@ class CollegeController
             [$userId]
         );
 
+        $collegeProfileId = $profile ? (int) $profile['id'] : null;
+
         $stats = [
-            'total_students' => (int) db()->fetchColumn("SELECT COUNT(*) FROM student_profiles WHERE college_id = ?", [$userId]),
-            'total_events'   => (int) db()->fetchColumn("SELECT COUNT(*) FROM events WHERE college_id = ?", [$userId]),
+            'total_students' => (int) db()->fetchColumn("SELECT COUNT(*) FROM student_profiles WHERE college_id = ?", [$collegeProfileId]),
+            'total_events'   => (int) db()->fetchColumn("SELECT COUNT(*) FROM events WHERE organizer_id = ?", [$userId]),
         ];
 
         view('colleges/dashboard', [
@@ -75,6 +77,8 @@ class CollegeController
 
     public function students(): void
     {
+        $collegeProfileId = (int) db()->fetchColumn("SELECT id FROM college_profiles WHERE user_id = ?", [Auth::id()]);
+
         $students = db()->fetchAll(
             "SELECT u.id, u.name, u.email, sp.education, d.name AS department_name
              FROM student_profiles sp
@@ -82,7 +86,7 @@ class CollegeController
              LEFT JOIN departments d ON d.id = sp.department_id
              WHERE sp.college_id = ?
              ORDER BY u.name ASC",
-            [Auth::id()]
+            [$collegeProfileId]
         );
 
         view('colleges/students', [
@@ -114,7 +118,8 @@ class CollegeController
         $errorCount = 0;
 
         $db = db();
-        $studentRoleId = (int) $db->fetchColumn("SELECT id FROM roles WHERE name = 'student'");
+        $studentRoleId    = (int) $db->fetchColumn("SELECT id FROM roles WHERE name = 'student'");
+        $collegeProfileId = (int) $db->fetchColumn("SELECT id FROM college_profiles WHERE user_id = ?", [Auth::id()]);
 
         while (($data = fgetcsv($handle)) !== false) {
             if (count($data) < 2) continue;
@@ -153,7 +158,7 @@ class CollegeController
 
                 $db->insert('student_profiles', [
                     'user_id'       => $userId,
-                    'college_id'    => Auth::id(),
+                    'college_id'    => $collegeProfileId ?: null,
                     'department_id' => $deptId ?: null,
                 ]);
 

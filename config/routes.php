@@ -33,11 +33,15 @@ $router->group(['auth', 'role:student'], function($router) {
     $router->get('/student/notifications', 'students.StudentController@notifications');
 });
 
-// ─── Employer Routes ────────────────────────────────────────
+// ─── Employer Dashboard & Profile Only ──────────────────────
 $router->group(['auth', 'role:employer'], function($router) {
     $router->get('/employer/dashboard', 'employers.EmployerController@dashboard');
     $router->get('/employer/profile', 'employers.EmployerController@profile');
     $router->post('/employer/profile', 'employers.EmployerController@updateProfile');
+});
+
+// ─── Employer & Admin Job Management Routes ──────────────────
+$router->group(['auth', 'role:admin|employer'], function($router) {
     $router->get('/employer/jobs', 'employers.EmployerController@jobs');
     $router->get('/employer/jobs/create', 'jobs.JobController@create');
     $router->post('/employer/jobs/store', 'jobs.JobController@store');

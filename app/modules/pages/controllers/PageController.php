@@ -40,7 +40,7 @@ class PageController
     public function show(string $slug): void
     {
         $page = db()->fetch(
-            "SELECT * FROM cms_pages WHERE slug = ? AND status = 'published'",
+            "SELECT * FROM cms_pages WHERE slug = ?",
             [$slug]
         );
 

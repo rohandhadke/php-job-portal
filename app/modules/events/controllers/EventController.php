@@ -87,13 +87,23 @@ class EventController
             redirect('/college/events/create');
         }
 
+        $organizerType = Auth::roleName() ?? 'college';
+        if (!in_array($organizerType, ['college', 'institute', 'employer'])) {
+            $organizerType = 'college';
+        }
+
+        $startDate = $_POST['event_date'] . ' 09:00:00';
+        $endDate   = $_POST['event_date'] . ' 17:00:00';
+
         $eventId = Event::create([
-            'college_id'  => Auth::id(),
-            'title'       => trim($_POST['title']),
-            'description' => Validator::sanitizeHtml($_POST['description']),
-            'event_date'  => $_POST['event_date'],
-            'location'    => trim($_POST['location']),
-            'status'      => 'active',
+            'organizer_id'   => Auth::id(),
+            'organizer_type' => $organizerType,
+            'title'          => trim($_POST['title']),
+            'description'    => Validator::sanitizeHtml($_POST['description']),
+            'start_at'       => $startDate,
+            'end_at'         => $endDate,
+            'venue'          => trim($_POST['location']),
+            'status'         => 'active',
         ]);
 
         clear_old_input();

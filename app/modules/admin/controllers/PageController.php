@@ -46,7 +46,6 @@ class PageController
         db()->update('cms_pages', [
             'title'      => trim($_POST['title']),
             'content'    => Validator::sanitizeHtml($_POST['content']),
-            'status'     => $_POST['status'] ?? 'published',
             'updated_at' => date('Y-m-d H:i:s'),
         ], 'id = ?', [$pageId]);
 

@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS `cms_pages` (
     `slug` VARCHAR(100) NOT NULL COMMENT 'URL slug: about-us, privacy-policy, etc.',
     `title` VARCHAR(255) NOT NULL,
     `content` LONGTEXT NULL COMMENT 'Rich-text HTML, sanitized on save via HTMLPurifier',
+    `status` ENUM('draft', 'published') NOT NULL DEFAULT 'published',
     `updated_by_admin_id` INT UNSIGNED NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
