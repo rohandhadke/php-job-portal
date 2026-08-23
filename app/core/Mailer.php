@@ -1,38 +1,180 @@
 <?php
 /**
- * Mailer — Email Sending Abstraction
+ * Mailer — Pure PHP SMTP & Logging Mail Engine
  * 
- * In development: writes to storage/logs/mail.log instead of actually sending.
- * In production: uses PHPMailer (Composer dependency) over SMTP.
- *
- * Usage:
- *   Mailer::send('user@example.com', 'Welcome!', '<p>Hello</p>');
- *   Mailer::send('user@example.com', 'Subject', $htmlBody, 'User Name');
+ * Supports:
+ * - Native socket-based SMTP (TLS / SSL / Plain) configured via .env
+ * - PHPMailer (if installed via composer)
+ * - Development logging to storage/logs/mail.log
  */
 class Mailer
 {
     /**
      * Send an email.
-     *
-     * @param string      $to        Recipient email address
-     * @param string      $subject   Email subject
-     * @param string      $body      HTML body content
-     * @param string|null $toName    Recipient display name (optional)
-     * @return bool                  True if sent/logged successfully
      */
     public static function send(string $to, string $subject, string $body, ?string $toName = null): bool
     {
-        $driver = config('mail.driver') ?? 'log';
+        $driver = config('mail.driver') ?? env('MAIL_DRIVER', 'smtp');
+        $host   = config('mail.host') ?? env('MAIL_HOST', 'smtp.gmail.com');
+        $user   = config('mail.username') ?? env('MAIL_USERNAME', '');
+        $pass   = config('mail.password') ?? env('MAIL_PASSWORD', '');
 
-        if ($driver === 'log' || config('app.env') === 'development') {
-            return self::logMail($to, $subject, $body, $toName);
+        // If SMTP credentials are provided or driver is set to smtp, send via SMTP
+        if ($driver === 'smtp' && !empty($host) && !empty($user)) {
+            $sent = self::sendDirectSmtp($to, $subject, $body, $toName);
+            if ($sent) {
+                return true;
+            }
         }
 
-        return self::sendSmtp($to, $subject, $body, $toName);
+        // Fallback / Log Driver
+        return self::logMail($to, $subject, $body, $toName);
     }
 
     /**
-     * Log the email to a file instead of sending it (development mode).
+     * Send structured OTP Email.
+     */
+    public static function sendOtp(string $to, string $otp, string $name = 'Candidate'): bool
+    {
+        $appName = config('app.name', 'Job Portal');
+        $subject = "{$otp} is your verification code for {$appName}";
+
+        $body = "
+        <div style='font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px;'>
+            <div style='text-align: center; margin-bottom: 24px;'>
+                <h2 style='color: #4f46e5; margin: 0; font-size: 22px;'>{$appName}</h2>
+                <p style='color: #6b7280; font-size: 13px; margin-top: 4px;'>Account Verification Code</p>
+            </div>
+            <p style='color: #374151; font-size: 14px;'>Hello <strong>" . htmlspecialchars($name) . "</strong>,</p>
+            <p style='color: #4b5563; font-size: 14px; line-height: 1.5;'>Please use the following 6-digit verification code to complete your signup process. This code is valid for 15 minutes.</p>
+            
+            <div style='text-align: center; margin: 28px 0;'>
+                <div style='display: inline-block; background: #f3f4f6; padding: 14px 32px; border-radius: 12px; font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #111827; border: 2px dashed #6366f1;'>
+                    {$otp}
+                </div>
+            </div>
+
+            <p style='color: #6b7280; font-size: 12px; text-align: center;'>If you did not request this code, please ignore this email.</p>
+            <div style='border-top: 1px solid #f3f4f6; margin-top: 24px; padding-top: 16px; text-align: center; color: #9ca3af; font-size: 11px;'>
+                &copy; " . date('Y') . " {$appName}. All rights reserved.
+            </div>
+        </div>
+        ";
+
+        return self::send($to, $subject, $body, $name);
+    }
+
+    /**
+     * Pure PHP Socket SMTP Client (No Composer packages needed)
+     */
+    public static function sendDirectSmtp(string $to, string $subject, string $body, ?string $toName = null): bool
+    {
+        // Try PHPMailer if present
+        if (class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
+            try {
+                $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+                $mail->isSMTP();
+                $mail->Host       = config('mail.host') ?? env('MAIL_HOST');
+                $mail->SMTPAuth   = true;
+                $mail->Username   = config('mail.username') ?? env('MAIL_USERNAME');
+                $mail->Password   = config('mail.password') ?? env('MAIL_PASSWORD');
+                $mail->SMTPSecure = config('mail.encryption') ?? env('MAIL_ENCRYPTION', 'tls');
+                $mail->Port       = (int) (config('mail.port') ?? env('MAIL_PORT', 587));
+
+                $fromEmail = config('mail.from_email') ?? env('MAIL_FROM_EMAIL', config('mail.username') ?? env('MAIL_USERNAME'));
+                $fromName  = config('mail.from_name') ?? env('MAIL_FROM_NAME', config('app.name', 'Job Portal'));
+
+                $mail->setFrom($fromEmail, $fromName);
+                $mail->addAddress($to, $toName ?? '');
+                $mail->isHTML(true);
+                $mail->CharSet = 'UTF-8';
+                $mail->Subject = $subject;
+                $mail->Body    = $body;
+                $mail->AltBody = strip_tags($body);
+
+                $mail->send();
+                return true;
+            } catch (\Throwable $e) {
+                error_log("PHPMailer error: " . $e->getMessage());
+            }
+        }
+
+        // Native PHP Socket SMTP Implementation
+        $host       = config('mail.host') ?? env('MAIL_HOST', 'smtp.gmail.com');
+        $port       = (int) (config('mail.port') ?? env('MAIL_PORT', 587));
+        $user       = config('mail.username') ?? env('MAIL_USERNAME', '');
+        $pass       = config('mail.password') ?? env('MAIL_PASSWORD', '');
+        $encryption = strtolower(config('mail.encryption') ?? env('MAIL_ENCRYPTION', 'tls'));
+        $fromEmail  = config('mail.from_email') ?? env('MAIL_FROM_EMAIL', $user);
+        $fromName   = config('mail.from_name') ?? env('MAIL_FROM_NAME', 'Job Portal');
+
+        $protocol = ($encryption === 'ssl' || $port === 465) ? 'ssl://' : '';
+        $socket = @fsockopen($protocol . $host, $port, $errno, $errstr, 10);
+        if (!$socket) {
+            error_log("SMTP connection failed to {$host}:{$port} - {$errstr} ({$errno})");
+            return false;
+        }
+
+        $read = function() use ($socket) {
+            $data = '';
+            while ($str = fgets($socket, 515)) {
+                $data .= $str;
+                if (substr($str, 3, 1) === ' ') break;
+            }
+            return $data;
+        };
+
+        $write = function(string $cmd) use ($socket, $read) {
+            fputs($socket, $cmd . "\r\n");
+            return $read();
+        };
+
+        $read(); // Initial greeting
+
+        $write("EHLO " . gethostname());
+
+        if ($encryption === 'tls' || $port === 587) {
+            $write("STARTTLS");
+            if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                fclose($socket);
+                return false;
+            }
+            $write("EHLO " . gethostname());
+        }
+
+        $write("AUTH LOGIN");
+        $write(base64_encode($user));
+        $res = $write(base64_encode($pass));
+
+        if (strpos($res, '235') === false && strpos($res, '250') === false) {
+            error_log("SMTP Authentication failed: " . $res);
+            fclose($socket);
+            return false;
+        }
+
+        $write("MAIL FROM: <{$fromEmail}>");
+        $write("RCPT TO: <{$to}>");
+        $write("DATA");
+
+        $headers = [
+            "MIME-Version: 1.0",
+            "Content-type: text/html; charset=UTF-8",
+            "From: {$fromName} <{$fromEmail}>",
+            "To: " . ($toName ? "{$toName} <{$to}>" : $to),
+            "Subject: {$subject}",
+            "Date: " . date('r'),
+        ];
+
+        $payload = implode("\r\n", $headers) . "\r\n\r\n" . $body . "\r\n.";
+        $write($payload);
+        $write("QUIT");
+        fclose($socket);
+
+        return true;
+    }
+
+    /**
+     * Log email entry for development / debug fallback.
      */
     private static function logMail(string $to, string $subject, string $body, ?string $toName): bool
     {
@@ -40,117 +182,17 @@ class Mailer
         $logFile = $logDir . '/mail.log';
 
         if (!is_dir($logDir)) {
-            mkdir($logDir, 0755, true);
+            @mkdir($logDir, 0755, true);
         }
 
         $entry = str_repeat('=', 60) . "\n"
                . "Date:    " . date('Y-m-d H:i:s') . "\n"
                . "To:      " . ($toName ? "{$toName} <{$to}>" : $to) . "\n"
-               . "From:    " . config('mail.from_name') . " <" . config('mail.from_email') . ">\n"
                . "Subject: {$subject}\n"
                . str_repeat('-', 60) . "\n"
                . strip_tags($body) . "\n"
                . str_repeat('=', 60) . "\n\n";
 
-        return (bool) file_put_contents($logFile, $entry, FILE_APPEND | LOCK_EX);
-    }
-
-    /**
-     * Send via SMTP using PHPMailer.
-     * Requires: composer require phpmailer/phpmailer
-     */
-    private static function sendSmtp(string $to, string $subject, string $body, ?string $toName): bool
-    {
-        // Check if PHPMailer is available
-        if (!class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
-            error_log('Mailer: PHPMailer not installed. Falling back to log driver.');
-            return self::logMail($to, $subject, $body, $toName);
-        }
-
-        try {
-            $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-
-            // SMTP configuration
-            $mail->isSMTP();
-            $mail->Host       = config('mail.host');
-            $mail->SMTPAuth   = true;
-            $mail->Username   = config('mail.username');
-            $mail->Password   = config('mail.password');
-            $mail->SMTPSecure = config('mail.encryption');
-            $mail->Port       = config('mail.port');
-
-            // Sender
-            $mail->setFrom(config('mail.from_email'), config('mail.from_name'));
-
-            // Recipient
-            $mail->addAddress($to, $toName ?? '');
-
-            // Content
-            $mail->isHTML(true);
-            $mail->CharSet = 'UTF-8';
-            $mail->Subject = $subject;
-            $mail->Body    = $body;
-            $mail->AltBody = strip_tags($body);
-
-            $mail->send();
-            return true;
-        } catch (\Exception $e) {
-            error_log("Mailer error: " . $e->getMessage());
-            return false;
-        }
-    }
-
-    // ─── Convenience Methods ────────────────────────────────
-
-    /**
-     * Send a notification email to a user.
-     */
-    public static function sendNotification(string $to, string $title, string $message, ?string $toName = null): bool
-    {
-        $appName = config('app.name');
-        $body    = self::wrapInTemplate($title, $message);
-        return self::send($to, "[{$appName}] {$title}", $body, $toName);
-    }
-
-    /**
-     * Send a contact form notification to the admin.
-     */
-    public static function sendContactNotification(string $name, string $email, string $subject, string $message): bool
-    {
-        $adminEmail = config('mail.from_email');
-        $body = self::wrapInTemplate(
-            "New Contact Form Submission",
-            "<p><strong>From:</strong> {$name} ({$email})</p>"
-            . "<p><strong>Subject:</strong> {$subject}</p>"
-            . "<hr>"
-            . "<p>{$message}</p>"
-        );
-        return self::send($adminEmail, "Contact Form: {$subject}", $body);
-    }
-
-    /**
-     * Wrap content in a basic HTML email template.
-     */
-    private static function wrapInTemplate(string $title, string $content): string
-    {
-        $appName = e(config('app.name'));
-        return <<<HTML
-<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"></head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px 30px; border-radius: 8px 8px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 20px;">{$appName}</h1>
-    </div>
-    <div style="background: #ffffff; padding: 30px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
-        <h2 style="margin-top: 0; color: #1a202c;">{$title}</h2>
-        {$content}
-    </div>
-    <p style="text-align: center; color: #a0aec0; font-size: 12px; margin-top: 20px;">
-        &copy; {$appName} &mdash; This is an automated message.
-    </p>
-</body>
-</html>
-HTML;
+        return (bool) @file_put_contents($logFile, $entry, FILE_APPEND | LOCK_EX);
     }
 }

@@ -13,31 +13,31 @@ include BASE_PATH . '/app/shared/layouts/header.php';
             <p class="text-sm text-gray-500 mt-1">Manage your job listings and review applicants</p>
         </div>
 
-        <!-- Stats -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+        <!-- Stats (Clickable Direct Links) -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
             <?php
             $statCards = [
-                ['label' => 'Total Jobs',     'value' => $stats['total_jobs'],  'color' => 'primary', 'icon' => 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
-                ['label' => 'Active Jobs',    'value' => $stats['active_jobs'], 'color' => 'emerald', 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
-                ['label' => 'Total Applicants','value' => $stats['total_apps'], 'color' => 'blue',    'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
-                ['label' => 'New Apps',       'value' => $stats['new_apps'],    'color' => 'amber',   'icon' => 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9'],
-                ['label' => 'Shortlisted',    'value' => $stats['shortlisted'], 'color' => 'purple',  'icon' => 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z'],
+                ['label' => 'Total Jobs',      'value' => $stats['total_jobs'],  'color' => 'primary', 'url' => '/employer/jobs',                'icon' => 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
+                ['label' => 'Active Jobs',     'value' => $stats['active_jobs'], 'color' => 'emerald', 'url' => '/employer/jobs?status=active', 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
+                ['label' => 'Total Applicants','value' => $stats['total_apps'],  'color' => 'blue',    'url' => '/employer/candidates',         'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
+                ['label' => 'New Apps',        'value' => $stats['new_apps'],    'color' => 'amber',   'url' => '/employer/candidates?status=applied', 'icon' => 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9'],
+                ['label' => 'Shortlisted',     'value' => $stats['shortlisted'], 'color' => 'purple',  'url' => '/employer/candidates?status=shortlisted', 'icon' => 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z'],
             ];
             foreach ($statCards as $card):
             ?>
-            <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+            <a href="<?= $card['url'] ?>" class="block group bg-white rounded-2xl border border-gray-200 p-4 shadow-sm hover:shadow-md hover:border-purple-300 transform hover:-translate-y-0.5 transition-all">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-<?= $card['color'] ?>-50 flex items-center justify-center shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-<?= $card['color'] ?>-50 group-hover:scale-110 flex items-center justify-center shrink-0 transition-transform">
                         <svg class="w-5 h-5 text-<?= $card['color'] ?>-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="<?= $card['icon'] ?>"/>
                         </svg>
                     </div>
                     <div>
-                        <p class="text-2xl font-bold text-gray-900"><?= $card['value'] ?></p>
-                        <p class="text-xs text-gray-500"><?= $card['label'] ?></p>
+                        <p class="text-2xl font-black text-gray-900 group-hover:text-primary-600 transition-colors"><?= $card['value'] ?></p>
+                        <p class="text-xs text-gray-500 font-medium"><?= $card['label'] ?> &rarr;</p>
                     </div>
                 </div>
-            </div>
+            </a>
             <?php endforeach; ?>
         </div>
 

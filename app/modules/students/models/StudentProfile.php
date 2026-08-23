@@ -10,7 +10,7 @@ class StudentProfile
     public static function getByUserId(int $userId): ?array
     {
         return db()->fetch(
-            "SELECT u.id AS user_id, u.name, u.email, u.created_at AS member_since,
+            "SELECT u.id AS user_id, u.name, u.email, u.phone, u.college_name, u.college_id, u.is_email_verified, u.is_phone_verified, u.created_at AS member_since,
                     sp.*, d.name AS department_name, d.code AS department_code
              FROM users u
              JOIN student_profiles sp ON sp.user_id = u.id
@@ -18,6 +18,42 @@ class StudentProfile
              WHERE u.id = ?",
             [$userId]
         );
+    }
+
+    /**
+     * Calculate true profile completeness percentage and missing items.
+     */
+    public static function getCompleteness(int $userId): array
+    {
+        $profile = self::getByUserId($userId);
+        if (!$profile) {
+            return ['percent' => 0, 'checks' => [], 'is_complete' => false];
+        }
+
+        $eduCount   = (int) db()->fetchColumn("SELECT COUNT(*) FROM student_educations WHERE student_id = ?", [$userId]);
+        $projCount  = (int) db()->fetchColumn("SELECT COUNT(*) FROM student_projects WHERE student_id = ?", [$userId]);
+        $expCount   = (int) db()->fetchColumn("SELECT COUNT(*) FROM student_experiences WHERE student_id = ?", [$userId]);
+
+        $checks = [
+            'Basic Info (Name & Phone)'    => !empty($profile['name']) && !empty($profile['phone']),
+            'College / Institute'          => !empty($profile['college_name']),
+            'Technical Stream'             => !empty($profile['department_id']),
+            'Headline or Bio'              => !empty($profile['headline']) || !empty($profile['bio']),
+            'Technical Skills'             => !empty($profile['skills']),
+            'Education History'            => $eduCount > 0,
+            'Projects or Work Experience'  => ($projCount > 0 || $expCount > 0 || !empty($profile['portfolio_url']) || !empty($profile['github_url'])),
+            'Resume Upload'                => !empty($profile['resume_path']),
+        ];
+
+        $passed = count(array_filter($checks));
+        $total  = count($checks);
+        $percent = (int) round(($passed / $total) * 100);
+
+        return [
+            'percent'     => $percent,
+            'checks'      => $checks,
+            'is_complete' => ($percent >= 100),
+        ];
     }
 
     /**

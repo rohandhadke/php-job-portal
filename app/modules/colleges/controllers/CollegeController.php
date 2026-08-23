@@ -57,9 +57,15 @@ class CollegeController
         $_SESSION['user_name'] = trim($_POST['name']);
 
         $profileData = [
-            'college_name' => trim($_POST['college_name']),
-            'location'     => trim($_POST['location'] ?? ''),
-            'website'      => trim($_POST['website'] ?? ''),
+            'college_name'              => trim($_POST['college_name']),
+            'location'                  => trim($_POST['location'] ?? ''),
+            'website'                   => trim($_POST['website'] ?? ''),
+            'aicte_code'                => trim($_POST['aicte_code'] ?? ''),
+            'affiliation_university'    => trim($_POST['affiliation_university'] ?? ''),
+            'tpo_name'                  => trim($_POST['tpo_name'] ?? ''),
+            'tpo_email'                 => trim($_POST['tpo_email'] ?? ''),
+            'tpo_phone'                 => trim($_POST['tpo_phone'] ?? ''),
+            'placement_record_summary'  => trim($_POST['placement_record_summary'] ?? ''),
         ];
 
         if (!empty($_FILES['logo']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {

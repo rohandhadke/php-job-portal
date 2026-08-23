@@ -204,21 +204,52 @@ class Job
     }
 
     /**
-     * Get applicants for a job with student profile info.
+     * Get applicants for a job with full candidate technical profile info and sorting.
      */
-    public static function getApplicants(int $jobId): array
+    public static function getApplicants(int $jobId, string $sort = 'newest', ?string $status = null): array
     {
-        return db()->fetchAll(
-            "SELECT ja.*, u.name, u.email, sp.education, sp.experience_years,
-                    sp.skills, sp.resume_path, sp.location AS student_location,
-                    d.name AS department_name
-             FROM job_applications ja
-             JOIN users u ON u.id = ja.student_id
-             LEFT JOIN student_profiles sp ON sp.user_id = ja.student_id
-             LEFT JOIN departments d ON d.id = sp.department_id
-             WHERE ja.job_id = ?
-             ORDER BY ja.applied_at DESC",
-            [$jobId]
-        );
+        $sql = "SELECT ja.*, u.id AS student_user_id, u.name, u.email, u.phone, u.college_name, u.avatar_url, u.is_email_verified, u.is_phone_verified,
+                       sp.headline, sp.education, sp.experience_years, sp.skills, sp.bio, sp.cgpa, sp.graduation_year,
+                       sp.resume_path, sp.location AS student_location, sp.github_url, sp.linkedin_url, sp.portfolio_url,
+                       d.name AS department_name
+                FROM job_applications ja
+                JOIN users u ON u.id = ja.student_id
+                LEFT JOIN student_profiles sp ON sp.user_id = ja.student_id
+                LEFT JOIN departments d ON d.id = sp.department_id
+                WHERE ja.job_id = ?";
+
+        $params = [$jobId];
+
+        if (!empty($status)) {
+            $sql .= " AND ja.status = ?";
+            $params[] = $status;
+        }
+
+        switch ($sort) {
+            case 'oldest':
+                $sql .= " ORDER BY ja.applied_at ASC";
+                break;
+            case 'name_asc':
+                $sql .= " ORDER BY u.name ASC";
+                break;
+            case 'name_desc':
+                $sql .= " ORDER BY u.name DESC";
+                break;
+            case 'cgpa_desc':
+                $sql .= " ORDER BY CAST(sp.cgpa AS DECIMAL(4,2)) DESC, ja.applied_at DESC";
+                break;
+            case 'batch_desc':
+                $sql .= " ORDER BY sp.graduation_year DESC, ja.applied_at DESC";
+                break;
+            case 'status':
+                $sql .= " ORDER BY FIELD(ja.status, 'applied', 'shortlisted', 'interview', 'offer', 'rejected')";
+                break;
+            case 'newest':
+            default:
+                $sql .= " ORDER BY ja.applied_at DESC";
+                break;
+        }
+
+        return db()->fetchAll($sql, $params);
     }
 }

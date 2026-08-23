@@ -42,6 +42,50 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                     </div>
                 </div>
 
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label for="aicte_code" class="block text-sm font-medium text-gray-700 mb-1.5">AICTE / UGC / DTE Code</label>
+                        <input type="text" id="aicte_code" name="aicte_code" value="<?= e($profile['aicte_code'] ?? '') ?>"
+                               placeholder="e.g. 1-1234567890 / DTE 6006"
+                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm outline-none">
+                    </div>
+                    <div>
+                        <label for="affiliation_university" class="block text-sm font-medium text-gray-700 mb-1.5">Affiliated University / Board</label>
+                        <input type="text" id="affiliation_university" name="affiliation_university" value="<?= e($profile['affiliation_university'] ?? '') ?>"
+                               placeholder="e.g. Savitribai Phule Pune University / Autonomous"
+                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm outline-none">
+                    </div>
+                </div>
+
+                <!-- TPO Head Details -->
+                <div class="p-4 bg-blue-50/50 rounded-xl border border-blue-100 space-y-4">
+                    <h3 class="text-xs font-bold text-blue-900 uppercase tracking-wider">Training &amp; Placement Cell (TPO) Head</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">TPO Officer Name</label>
+                            <input type="text" name="tpo_name" value="<?= e($profile['tpo_name'] ?? '') ?>" placeholder="Prof. John Doe"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">TPO Official Email</label>
+                            <input type="email" name="tpo_email" value="<?= e($profile['tpo_email'] ?? '') ?>" placeholder="tpo@college.edu"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">TPO Contact Phone</label>
+                            <input type="tel" name="tpo_phone" value="<?= e($profile['tpo_phone'] ?? '') ?>" placeholder="+91 9876543210"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="placement_record_summary" class="block text-sm font-medium text-gray-700 mb-1.5">Campus Placement Highlights / Records</label>
+                    <textarea id="placement_record_summary" name="placement_record_summary" rows="3"
+                              placeholder="e.g. 94% placement rate in 2025-26 batch. Highest CTC: ₹45 LPA. Top recruiters: Google, Microsoft, TCS, Infosys..."
+                              class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm outline-none"><?= e($profile['placement_record_summary'] ?? '') ?></textarea>
+                </div>
+
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">College Logo / Crest</label>
                     <input type="file" name="logo" accept="image/*" class="text-sm text-gray-500">

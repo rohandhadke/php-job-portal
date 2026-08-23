@@ -30,16 +30,51 @@ class Auth
      */
     public static function attempt(string $email, string $password): bool
     {
+        return self::attemptForRole($email, $password, null);
+    }
+
+    /**
+     * Attempt login strictly validating allowed role(s).
+     * 
+     * @param string $email
+     * @param string $password
+     * @param string|array|null $allowedRoles  e.g. 'admin', 'college', ['student', 'employer'], or null for any
+     * @param string|null &$failReason         Out parameter detailing error type ('invalid_credentials', 'unauthorized_role', 'inactive')
+     * @return bool
+     */
+    public static function attemptForRole(string $email, string $password, string|array|null $allowedRoles = null, ?string &$failReason = null): bool
+    {
+        $failReason = null;
         $user = db()->fetch(
             "SELECT u.*, r.name AS role_name
              FROM users u
              JOIN roles r ON r.id = u.role_id
-             WHERE u.email = ? AND u.status = 'active'",
-            [$email]
+             WHERE u.email = ?",
+            [strtolower(trim($email))]
         );
 
-        if (!$user || !password_verify($password, $user['password_hash'])) {
+        if (!$user) {
+            $failReason = 'invalid_credentials';
             return false;
+        }
+
+        if ($user['status'] !== 'active') {
+            $failReason = 'inactive';
+            return false;
+        }
+
+        if (!password_verify($password, $user['password_hash'])) {
+            $failReason = 'invalid_credentials';
+            return false;
+        }
+
+        // Validate allowed roles if specified
+        if ($allowedRoles !== null) {
+            $allowed = is_array($allowedRoles) ? $allowedRoles : [$allowedRoles];
+            if (!in_array($user['role_name'], $allowed, true)) {
+                $failReason = 'unauthorized_role';
+                return false;
+            }
         }
 
         // Regenerate session ID to prevent session fixation
@@ -56,6 +91,75 @@ class Auth
         self::$currentUser = $user;
 
         return true;
+    }
+
+    /**
+     * Directly log in a user array (used by OAuth, OTP registration, and automated sessions).
+     */
+    public static function loginUser(array $user): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        session_regenerate_id(true);
+
+        $roleName = $user['role_name'] ?? null;
+        if (!$roleName && !empty($user['role_id'])) {
+            $roleName = db()->fetchColumn("SELECT name FROM roles WHERE id = ?", [(int) $user['role_id']]) ?: 'student';
+        }
+
+        $_SESSION['user_id']      = (int) $user['id'];
+        $_SESSION['user_name']    = $user['name'];
+        $_SESSION['user_email']   = $user['email'];
+        $_SESSION['user_role']    = $roleName ?: 'student';
+        $_SESSION['user_role_id'] = (int) ($user['role_id'] ?? 1);
+        $_SESSION['logged_in_at'] = time();
+
+        self::$currentUser = $user;
+    }
+
+    /**
+     * Check if client IP / key is currently throttled due to too many failed attempts.
+     */
+    public static function isThrottled(string $key, int $maxAttempts = 5, int $decaySeconds = 300): bool
+    {
+        $sessionKey = 'throttle_' . md5($key);
+        if (!isset($_SESSION[$sessionKey])) {
+            return false;
+        }
+
+        $data = $_SESSION[$sessionKey];
+        if (time() - $data['first_attempt'] > $decaySeconds) {
+            unset($_SESSION[$sessionKey]);
+            return false;
+        }
+
+        return $data['attempts'] >= $maxAttempts;
+    }
+
+    /**
+     * Record a failed attempt for the throttle key.
+     */
+    public static function hitThrottle(string $key): void
+    {
+        $sessionKey = 'throttle_' . md5($key);
+        if (!isset($_SESSION[$sessionKey]) || (time() - $_SESSION[$sessionKey]['first_attempt'] > 300)) {
+            $_SESSION[$sessionKey] = [
+                'attempts'      => 1,
+                'first_attempt' => time(),
+            ];
+        } else {
+            $_SESSION[$sessionKey]['attempts']++;
+        }
+    }
+
+    /**
+     * Clear throttle records after a successful login.
+     */
+    public static function clearThrottle(string $key): void
+    {
+        $sessionKey = 'throttle_' . md5($key);
+        unset($_SESSION[$sessionKey]);
     }
 
     /**

@@ -36,7 +36,7 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                         <span class="px-3 py-1 text-sm bg-primary-400/20 text-primary-200 rounded-full backdrop-blur-sm"><?= ucfirst(e($job['job_type'])) ?></span>
                         <?php endif; ?>
                         <?php if (!empty($job['salary_range'])): ?>
-                        <span class="px-3 py-1 text-sm bg-emerald-400/20 text-emerald-200 rounded-full backdrop-blur-sm"><?= e($job['salary_range']) ?></span>
+                        <span class="px-3 py-1 text-sm bg-emerald-400/20 text-emerald-200 rounded-full backdrop-blur-sm"><?= e(formatSalary($job['salary_range'])) ?></span>
                         <?php endif; ?>
                         <span class="px-3 py-1 text-sm text-white/60 rounded-full">Posted <?= timeAgo($job['created_at']) ?></span>
                     </div>
@@ -45,15 +45,17 @@ include BASE_PATH . '/app/shared/layouts/header.php';
         </div>
     </div>
 
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex flex-col lg:flex-row gap-8">
-            <!-- Main Content -->
+
+            <!-- Left: Job Details -->
             <div class="flex-1 space-y-6">
                 <!-- Description -->
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 lg:p-8">
                     <h2 class="text-lg font-semibold text-gray-900 mb-4">Job Description</h2>
-                    <div class="prose prose-gray max-w-none prose-headings:text-gray-900 prose-a:text-primary-600 text-sm leading-relaxed">
-                        <?= nl2br($job['description']) ?>
+                    <div class="prose prose-gray max-w-none text-sm leading-relaxed whitespace-pre-line text-gray-700">
+                        <?= nl2br(e($job['description'])) ?>
                     </div>
                 </div>
 
@@ -61,7 +63,7 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                 <?php if (!empty($job['requirements'])): ?>
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 lg:p-8">
                     <h2 class="text-lg font-semibold text-gray-900 mb-4">Requirements</h2>
-                    <div class="prose prose-gray max-w-none text-sm leading-relaxed">
+                    <div class="prose prose-gray max-w-none text-sm leading-relaxed whitespace-pre-line text-gray-700">
                         <?= nl2br(e($job['requirements'])) ?>
                     </div>
                 </div>
@@ -70,7 +72,7 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                 <!-- Departments -->
                 <?php if (!empty($departments)): ?>
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-                    <h2 class="text-lg font-semibold text-gray-900 mb-3">Relevant Departments</h2>
+                    <h2 class="text-lg font-semibold text-gray-900 mb-3">Relevant Streams</h2>
                     <div class="flex flex-wrap gap-2">
                         <?php foreach ($departments as $dept): ?>
                         <span class="px-3 py-1 text-sm bg-primary-50 text-primary-700 rounded-full font-medium"><?= e($dept['name']) ?></span>
@@ -95,12 +97,19 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                                 Go to other site
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                             </a>
-                        <?php else: ?>
+                        <?php elseif (Auth::check() && Auth::isStudent()): ?>
                             <a href="<?= e($job['external_apply_url']) ?>" target="_blank" rel="noopener noreferrer"
-                               onclick="trackExternalApply(event, <?= $job['id'] ?>, <?= (Auth::check() && Auth::isStudent()) ? 'true' : 'false' ?>)"
+                               onclick="trackExternalApply(event, <?= $job['id'] ?>, true)"
                                class="w-full py-3 bg-gradient-to-r from-primary-500 to-purple-600 text-white font-semibold rounded-lg text-center hover:from-primary-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all mb-3 flex items-center justify-center gap-2">
                                 Apply on other site
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                            </a>
+                        <?php else: ?>
+                            <a href="/login"
+                               onclick="trackExternalApply(event, <?= $job['id'] ?>, false)"
+                               class="w-full py-3 bg-gradient-to-r from-primary-500 to-purple-600 text-white font-semibold rounded-lg text-center hover:from-primary-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all mb-3 flex items-center justify-center gap-2">
+                                Log in to Apply
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
                             </a>
                         <?php endif; ?>
                         <?php if (Auth::check() && Auth::isStudent()): ?>
@@ -164,8 +173,14 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                     <dl class="space-y-3 text-sm">
                         <?php if (!empty($job['job_type'])): ?>
                         <div class="flex justify-between">
-                            <dt class="text-gray-500">Type</dt>
-                            <dd class="font-medium text-gray-900"><?= ucfirst(e($job['job_type'])) ?></dd>
+                            <dt class="text-gray-500">Job Type</dt>
+                            <dd class="font-medium text-gray-900 capitalize"><?= e($job['job_type']) ?></dd>
+                        </div>
+                        <?php endif; ?>
+                        <?php if (!empty($job['experience_required'])): ?>
+                        <div class="flex justify-between">
+                            <dt class="text-gray-500">Experience</dt>
+                            <dd class="font-medium text-gray-900"><?= e($job['experience_required']) ?></dd>
                         </div>
                         <?php endif; ?>
                         <?php if (!empty($job['location'])): ?>
@@ -177,7 +192,7 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                         <?php if (!empty($job['salary_range'])): ?>
                         <div class="flex justify-between">
                             <dt class="text-gray-500">Salary</dt>
-                            <dd class="font-medium text-emerald-600"><?= e($job['salary_range']) ?></dd>
+                            <dd class="font-medium text-emerald-600"><?= e(formatSalary($job['salary_range'])) ?></dd>
                         </div>
                         <?php endif; ?>
                         <?php if (!empty($job['deadline'])): ?>
@@ -230,37 +245,42 @@ include BASE_PATH . '/app/shared/layouts/header.php';
 
 <script>
 function trackExternalApply(event, jobId, isStudent) {
-    if (isStudent) {
+    if (!isStudent) {
         event.preventDefault();
-        const url = event.currentTarget.href;
-        
-        // Disable button to prevent double clicks
-        const btn = event.currentTarget;
-        btn.style.pointerEvents = 'none';
-        btn.style.opacity = '0.7';
-        btn.innerText = 'Redirecting...';
-
-        const formData = new FormData();
-        formData.append('_csrf_token', '<?= csrf_token() ?>');
-
-        fetch('/jobs/' + jobId + '/apply', {
-            method: 'POST',
-            body: formData,
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(() => {
-            window.open(url, '_blank');
-            // Reload page to show applied state
-            setTimeout(() => {
-                location.reload();
-            }, 100);
-        })
-        .catch(() => {
-            // Fallback: open link anyway if network request fails
-            window.open(url, '_blank');
-            location.reload();
-        });
+        alert('Please log in as a student to apply for this job.');
+        window.location.href = '/login';
+        return;
     }
+
+    event.preventDefault();
+    const url = event.currentTarget.href;
+    
+    // Disable button to prevent double clicks
+    const btn = event.currentTarget;
+    btn.style.pointerEvents = 'none';
+    btn.style.opacity = '0.7';
+    btn.innerText = 'Redirecting...';
+
+    const formData = new FormData();
+    formData.append('_csrf_token', '<?= csrf_token() ?>');
+
+    fetch('/jobs/' + jobId + '/apply', {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(() => {
+        window.open(url, '_blank');
+        // Reload page to show applied state
+        setTimeout(() => {
+            location.reload();
+        }, 100);
+    })
+    .catch(() => {
+        // Fallback: open link anyway if network request fails
+        window.open(url, '_blank');
+        location.reload();
+    });
 }
 </script>
 

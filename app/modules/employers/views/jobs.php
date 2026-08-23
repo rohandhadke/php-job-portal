@@ -3,79 +3,157 @@ $pageTitle = $pageTitle ?? 'My Job Listings';
 include BASE_PATH . '/app/shared/layouts/header.php';
 ?>
 
-<div class="flex min-h-[calc(100vh-4rem)]">
+<div class="flex min-h-[calc(100vh-4rem)] bg-gray-50/70">
     <?php include BASE_PATH . '/app/shared/layouts/sidebar_employer.php'; ?>
 
-    <main class="flex-1 p-6 lg:p-8">
-        <div class="flex items-center justify-between mb-6">
+    <main class="flex-1 p-6 lg:p-8 max-w-6xl space-y-6">
+        
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-gray-900">My Job Listings</h1>
-                <p class="text-sm text-gray-500 mt-1">Manage your posted jobs and review applicants</p>
+                <h1 class="text-2xl font-black text-gray-900 flex items-center gap-2">
+                    <span>💼</span> My Job Listings
+                </h1>
+                <p class="text-xs text-gray-500 mt-0.5">Manage your posted technical job openings and review candidate submissions</p>
             </div>
             <div class="flex items-center gap-3">
                 <?php if (!empty($activePlan)): ?>
-                    <span class="text-sm text-gray-500"><?= $activePlan['remaining_posts'] ?> posts remaining</span>
+                    <span class="px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl">
+                        ⚡ <?= $activePlan['remaining_posts'] ?> Posts Left
+                    </span>
                 <?php endif; ?>
-                <a href="/employer/jobs/create" class="px-5 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    Post a Job
+                <a href="/employer/jobs/create" class="px-5 py-2.5 bg-gradient-to-r from-primary-500 to-purple-600 hover:from-primary-600 text-white text-xs font-bold rounded-xl shadow transition-all flex items-center gap-1.5">
+                    <span>+</span> Post a New Job
                 </a>
             </div>
         </div>
 
+        <!-- Filter Tabs & Sort Controls Bar -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                
+                <!-- Status Tabs -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-bold">
+                    <?php
+                    $jobStatusTabs = [
+                        null     => ['label' => 'All Jobs', 'count' => $counts['all'] ?? count($jobs)],
+                        'active' => ['label' => 'Active',   'count' => $counts['active'] ?? 0],
+                        'paused' => ['label' => 'Paused',   'count' => $counts['paused'] ?? 0],
+                        'closed' => ['label' => 'Closed',   'count' => $counts['closed'] ?? 0],
+                    ];
+                    foreach ($jobStatusTabs as $stKey => $tab):
+                        $isActive = ($currentStatus === $stKey) || ($stKey === null && empty($currentStatus));
+                        $url = '/employer/jobs?' . http_build_query(array_filter([
+                            'status' => $stKey,
+                            'sort'   => $currentSort,
+                        ]));
+                    ?>
+                    <a href="<?= $url ?>"
+                       class="px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all flex items-center gap-1.5 <?= $isActive ? 'bg-purple-600 text-white shadow' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' ?>">
+                        <span><?= $tab['label'] ?></span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px] <?= $isActive ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700' ?>">
+                            <?= $tab['count'] ?>
+                        </span>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
+
+                <!-- Sort Control -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <label for="job-sort-select" class="text-xs font-bold text-gray-500 uppercase tracking-wider">Sort Listings:</label>
+                    <select id="job-sort-select" onchange="window.location.href=this.value"
+                            class="px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-purple-500 outline-none">
+                        <?php
+                        $jobSortOptions = [
+                            'newest'          => '📅 Recently Posted',
+                            'oldest'          => '📅 Oldest First',
+                            'applicants_desc' => '👥 Most Applicants First',
+                            'title_asc'       => '🔤 Job Title (A - Z)',
+                            'deadline_asc'    => '⏳ Deadline Soonest',
+                        ];
+                        foreach ($jobSortOptions as $optVal => $optLabel):
+                            $optUrl = '/employer/jobs?' . http_build_query(array_filter([
+                                'status' => $currentStatus,
+                                'sort'   => $optVal,
+                            ]));
+                        ?>
+                            <option value="<?= $optUrl ?>" <?= $currentSort === $optVal ? 'selected' : '' ?>>
+                                <?= $optLabel ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+            </div>
+        </div>
+
         <?php if (empty($jobs)): ?>
-            <div class="bg-white rounded-xl border border-gray-200 shadow-sm text-center py-16">
-                <svg class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                </svg>
-                <p class="text-gray-400 text-lg">No job listings yet</p>
-                <p class="text-gray-400 text-sm mt-1">Post your first job to start receiving applications</p>
-                <a href="/employer/jobs/create" class="mt-4 inline-block px-6 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700">Post a Job</a>
+            <div class="bg-white rounded-3xl border border-gray-200 shadow-sm text-center py-16 px-4">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-purple-50 flex items-center justify-center text-2xl text-purple-600 mb-3">
+                    💼
+                </div>
+                <h3 class="text-lg font-bold text-gray-900">No Job Listings Found</h3>
+                <p class="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
+                    <?= !empty($currentStatus) ? 'No jobs currently matching "' . ucfirst($currentStatus) . '" status.' : 'Post your first opening to start discovering and reviewing top applicants.' ?>
+                </p>
+                <a href="/employer/jobs/create" class="mt-4 inline-block px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow">
+                    + Post a Job Now
+                </a>
             </div>
         <?php else: ?>
-            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                <table class="w-full">
+            <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+                <table class="w-full text-left">
                     <thead>
-                        <tr class="bg-gray-50 border-b border-gray-200">
-                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Job Title</th>
-                            <th class="px-6 py-3 text-center text-xs font-semibold text-gray-500 uppercase hidden md:table-cell">Type</th>
-                            <th class="px-6 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Applicants</th>
-                            <th class="px-6 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Status</th>
-                            <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                        <tr class="bg-gray-50/80 border-b border-gray-200 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                            <th class="px-6 py-4">Job Title &amp; Details</th>
+                            <th class="px-6 py-4 text-center hidden md:table-cell">Type</th>
+                            <th class="px-6 py-4 text-center">Applicants</th>
+                            <th class="px-6 py-4 text-center">Status</th>
+                            <th class="px-6 py-4 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-gray-100 text-xs">
                         <?php foreach ($jobs as $job): ?>
-                        <tr class="hover:bg-gray-50 transition-colors">
+                        <tr class="hover:bg-purple-50/30 transition-colors">
                             <td class="px-6 py-4">
-                                <p class="text-sm font-medium text-gray-900"><?= e($job['title']) ?></p>
-                                <p class="text-xs text-gray-500"><?= e($job['location'] ?? '') ?> · Posted <?= timeAgo($job['created_at']) ?></p>
+                                <a href="/employer/jobs/<?= $job['id'] ?>/applicants" class="text-sm font-bold text-gray-900 hover:text-purple-600 transition-colors block">
+                                    <?= e($job['title']) ?>
+                                </a>
+                                <p class="text-xs text-gray-500 mt-0.5">
+                                    📍 <?= e($job['location'] ?? 'Remote') ?> &bull; 📅 Posted <?= timeAgo($job['created_at']) ?>
+                                    <?php if (!empty($job['salary_min'])): ?>
+                                        &bull; 💰 ₹<?= number_format($job['salary_min']) ?> - ₹<?= number_format($job['salary_max'] ?? $job['salary_min']) ?>
+                                    <?php endif; ?>
+                                </p>
                             </td>
                             <td class="px-6 py-4 text-center hidden md:table-cell">
-                                <span class="inline-block px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 rounded-full"><?= ucfirst(e($job['job_type'] ?? '')) ?></span>
+                                <span class="inline-block px-2.5 py-1 text-xs font-semibold bg-gray-100 text-gray-700 rounded-lg">
+                                    <?= ucfirst(e($job['job_type'] ?? 'Full-time')) ?>
+                                </span>
                             </td>
                             <td class="px-6 py-4 text-center">
-                                <a href="/employer/jobs/<?= $job['id'] ?>/applicants" class="inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:text-primary-700">
-                                    <span class="text-lg font-bold"><?= $job['applicant_count'] ?></span>
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                                <a href="/employer/jobs/<?= $job['id'] ?>/applicants"
+                                   class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200/60 rounded-xl font-bold transition-all shadow-sm">
+                                    <span class="text-sm"><?= $job['applicant_count'] ?></span>
+                                    <span>Applicants ↗</span>
                                 </a>
                             </td>
                             <td class="px-6 py-4 text-center">
                                 <?php
                                 $jobStatusColors = [
-                                    'active'   => 'bg-emerald-50 text-emerald-700',
-                                    'draft'    => 'bg-gray-100 text-gray-600',
-                                    'closed'   => 'bg-red-50 text-red-700',
-                                    'pending'  => 'bg-amber-50 text-amber-700',
+                                    'active' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                    'draft'  => 'bg-gray-100 text-gray-600 border-gray-200',
+                                    'closed' => 'bg-rose-50 text-rose-700 border-rose-200',
+                                    'paused' => 'bg-amber-50 text-amber-700 border-amber-200',
                                 ];
                                 ?>
-                                <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full <?= $jobStatusColors[$job['status']] ?? 'bg-gray-100 text-gray-600' ?>">
+                                <span class="inline-block px-2.5 py-1 text-xs font-bold rounded-lg border <?= $jobStatusColors[$job['status']] ?? 'bg-gray-100 text-gray-600' ?>">
                                     <?= ucfirst(e($job['status'])) ?>
                                 </span>
                             </td>
-                            <td class="px-6 py-4 text-right">
-                                <a href="/employer/jobs/<?= $job['id'] ?>/edit" class="text-sm font-medium text-primary-600 hover:text-primary-700 mr-3">Edit</a>
-                                <a href="/employer/jobs/<?= $job['id'] ?>/applicants" class="text-sm font-medium text-gray-600 hover:text-gray-900">Applicants</a>
+                            <td class="px-6 py-4 text-right space-x-2">
+                                <a href="/employer/jobs/<?= $job['id'] ?>/edit" class="font-bold text-gray-600 hover:text-purple-600 transition-colors">Edit</a>
+                                <a href="/jobs/<?= $job['id'] ?>" target="_blank" class="font-bold text-gray-400 hover:text-gray-700 transition-colors">Preview ↗</a>
                             </td>
                         </tr>
                         <?php endforeach; ?>

@@ -72,6 +72,30 @@ include BASE_PATH . '/app/shared/layouts/header.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
+                    <div>
+                        <label for="cin_or_gstin" class="block text-sm font-medium text-gray-700 mb-1.5">CIN / GSTIN / Registration No.</label>
+                        <input type="text" id="cin_or_gstin" name="cin_or_gstin" value="<?= e($profile['cin_or_gstin'] ?? '') ?>"
+                               placeholder="e.g. U72200MH2020PTC123456"
+                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="hiring_contact_phone" class="block text-sm font-medium text-gray-700 mb-1.5">Direct Hiring Contact / Phone</label>
+                        <input type="tel" id="hiring_contact_phone" name="hiring_contact_phone" value="<?= e($profile['hiring_contact_phone'] ?? '') ?>"
+                               placeholder="+91 9876543210"
+                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="founded_year" class="block text-sm font-medium text-gray-700 mb-1.5">Founded Year</label>
+                        <input type="number" id="founded_year" name="founded_year" min="1950" max="2030" value="<?= e($profile['founded_year'] ?? '') ?>"
+                               placeholder="e.g. 2018"
+                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="tech_stack" class="block text-sm font-medium text-gray-700 mb-1.5">Core Tech Stack (Comma separated)</label>
+                        <input type="text" id="tech_stack" name="tech_stack" value="<?= e($profile['tech_stack'] ?? '') ?>"
+                               placeholder="e.g. PHP, Laravel, React, Node.js, Python, AWS, Docker"
+                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                    </div>
                     <div class="md:col-span-2">
                         <label for="company_desc" class="block text-sm font-medium text-gray-700 mb-1.5">About the Company</label>
                         <textarea id="company_desc" name="company_desc" rows="4"

@@ -72,6 +72,9 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
                 <a href="/hackathons" class="nav-link <?= str_starts_with($currentPath, '/hackathons') ? 'active' : '' ?> px-3 py-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors">Hackathons</a>
                 <a href="/events" class="nav-link <?= str_starts_with($currentPath, '/events') ? 'active' : '' ?> px-3 py-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors">Events</a>
                 <a href="/courses" class="nav-link <?= str_starts_with($currentPath, '/courses') ? 'active' : '' ?> px-3 py-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors">Courses</a>
+                <?php if ($isLoggedIn && $currentRole === 'employer'): ?>
+                    <a href="/employer/candidates" class="px-3 py-1.5 text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors ml-2">⚡ Find Talent</a>
+                <?php endif; ?>
             </div>
 
             <!-- Right Side: Auth / User Menu -->
@@ -107,6 +110,10 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
                                 My Profile
                             </a>
                             <?php elseif ($currentRole === 'employer'): ?>
+                            <a href="/employer/candidates" class="flex items-center gap-2 px-4 py-2 text-sm text-purple-700 hover:bg-purple-50 font-medium">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                Candidate Talent Search
+                            </a>
                             <a href="/employer/profile" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                                 Company Profile
@@ -120,7 +127,7 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
                         </div>
                     </div>
                 <?php else: ?>
-                    <a href="/login" class="px-4 py-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors">Log In</a>
+                    <a href="/login" class="px-3.5 py-2 text-sm font-semibold text-gray-700 hover:text-primary-600 transition-colors">Log In</a>
                     <a href="/register" class="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-purple-600 rounded-lg hover:from-primary-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all">Sign Up</a>
                 <?php endif; ?>
 
@@ -141,6 +148,12 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
             <a href="/hackathons" class="block px-3 py-2 rounded-lg text-sm font-medium <?= str_starts_with($currentPath, '/hackathons') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100' ?>">Hackathons</a>
             <a href="/events" class="block px-3 py-2 rounded-lg text-sm font-medium <?= str_starts_with($currentPath, '/events') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100' ?>">Events</a>
             <a href="/courses" class="block px-3 py-2 rounded-lg text-sm font-medium <?= str_starts_with($currentPath, '/courses') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-100' ?>">Courses</a>
+            <?php if (!$isLoggedIn): ?>
+            <div class="pt-2 border-t border-gray-200 space-y-1 text-xs">
+                <a href="/login" class="block px-3 py-2 rounded-lg font-semibold text-primary-600 bg-primary-50">Candidate Log In</a>
+                <a href="/register" class="block px-3 py-2 rounded-lg font-semibold text-purple-600 hover:bg-gray-100">Create Free Account</a>
+            </div>
+            <?php endif; ?>
         </div>
     </div>
 </nav>

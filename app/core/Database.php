@@ -38,6 +38,41 @@ class Database
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,   // real prepared statements
         ]);
+
+        $this->ensureExtendedSchema();
+    }
+
+    /**
+     * Run additive schema updates for extended features safely if not yet applied.
+     */
+    private function ensureExtendedSchema(): void
+    {
+        static $checked = false;
+        if ($checked) return;
+        $checked = true;
+
+        try {
+            // Check if colleges table exists
+            $tableExists = $this->pdo->query("SHOW TABLES LIKE 'colleges'")->fetch();
+            if (!$tableExists) {
+                $migrationPath = BASE_PATH . '/database/migrations/014_add_colleges_otp_and_extended_profiles.sql';
+                if (file_exists($migrationPath)) {
+                    $sql = file_get_contents($migrationPath);
+                    $this->pdo->exec($sql);
+                }
+            }
+
+            // Ensure issue_year column exists in student_certifications
+            $certTable = $this->pdo->query("SHOW TABLES LIKE 'student_certifications'")->fetch();
+            if ($certTable) {
+                $colCheck = $this->pdo->query("SHOW COLUMNS FROM `student_certifications` LIKE 'issue_year'")->fetch();
+                if (!$colCheck) {
+                    $this->pdo->exec("ALTER TABLE `student_certifications` ADD COLUMN `issue_year` INT UNSIGNED NULL AFTER `issuing_org`");
+                }
+            }
+        } catch (Throwable $e) {
+            error_log("Schema auto-upgrade notice: " . $e->getMessage());
+        }
     }
 
     /**

@@ -31,33 +31,34 @@ $currentYear = date('Y');
 
             <!-- Quick Links -->
             <div>
-                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Explore</h3>
+                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Opportunities</h3>
                 <ul class="space-y-2 text-sm">
-                    <li><a href="/jobs" class="hover:text-primary-400 transition-colors">Browse Jobs</a></li>
-                    <li><a href="/hackathons" class="hover:text-primary-400 transition-colors">Hackathons</a></li>
-                    <li><a href="/events" class="hover:text-primary-400 transition-colors">Events</a></li>
-                    <li><a href="/courses" class="hover:text-primary-400 transition-colors">Courses</a></li>
+                    <li><a href="/jobs" class="hover:text-primary-400 transition-colors">Browse Jobs &amp; Internships</a></li>
+                    <li><a href="/hackathons" class="hover:text-primary-400 transition-colors">Hackathons &amp; Challenges</a></li>
+                    <li><a href="/events" class="hover:text-primary-400 transition-colors">College Events</a></li>
+                    <li><a href="/courses" class="hover:text-primary-400 transition-colors">Upskill Courses</a></li>
                 </ul>
             </div>
 
-            <!-- For Users -->
+            <!-- For Candidates & Info -->
             <div>
-                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Get Started</h3>
+                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Candidates</h3>
                 <ul class="space-y-2 text-sm">
-                    <li><a href="/register" class="hover:text-primary-400 transition-colors">Create Account</a></li>
-                    <li><a href="/login" class="hover:text-primary-400 transition-colors">Sign In</a></li>
+                    <li><a href="/register" class="hover:text-primary-400 transition-colors">Student Sign Up</a></li>
+                    <li><a href="/login" class="hover:text-primary-400 transition-colors">Candidate Log In</a></li>
                     <li><a href="/page/about-us" class="hover:text-primary-400 transition-colors">About Us</a></li>
-                    <li><a href="/contact" class="hover:text-primary-400 transition-colors">Contact Us</a></li>
+                    <li><a href="/contact" class="hover:text-primary-400 transition-colors">Contact Support</a></li>
                 </ul>
             </div>
 
-            <!-- Legal -->
+            <!-- Partners & Higher Authorities -->
             <div>
-                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Legal</h3>
+                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Portals &amp; Partners</h3>
                 <ul class="space-y-2 text-sm">
-                    <li><a href="/page/privacy-policy" class="hover:text-primary-400 transition-colors">Privacy Policy</a></li>
-                    <li><a href="/page/terms-and-conditions" class="hover:text-primary-400 transition-colors">Terms & Conditions</a></li>
-                    <li><a href="/page/refund-policy" class="hover:text-primary-400 transition-colors">Refund Policy</a></li>
+                    <li><a href="/college/login" class="hover:text-blue-400 transition-colors flex items-center gap-1"><span>🎓</span> College TPO Portal</a></li>
+                    <li><a href="/employer/login" class="hover:text-purple-400 transition-colors flex items-center gap-1"><span>💼</span> Recruiter Login</a></li>
+                    <li><a href="/employer/register" class="text-purple-400 hover:text-purple-300 font-semibold text-xs transition-colors flex items-center gap-1"><span>⚡</span> Register Company</a></li>
+                    <li class="pt-2"><a href="/page/privacy-policy" class="hover:text-primary-400 text-xs text-gray-500 transition-colors">Privacy Policy</a> &bull; <a href="/page/terms-and-conditions" class="hover:text-primary-400 text-xs text-gray-500 transition-colors">Terms</a></li>
                 </ul>
             </div>
         </div>
@@ -65,7 +66,7 @@ $currentYear = date('Y');
         <div class="mt-10 pt-6 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4">
             <p class="text-sm text-gray-500">&copy; <?= $currentYear ?> <?= e($appName) ?>. All rights reserved.</p>
             <div class="flex items-center gap-4 text-sm text-gray-500">
-                <span>Built with PHP & Tailwind CSS</span>
+                <span>Made with ❤️ By Brimwing Softverse </span>
             </div>
         </div>
     </div>

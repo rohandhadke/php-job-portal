@@ -283,11 +283,42 @@ function formatCurrency(float $amount, string $currency = 'INR'): string
 {
     $symbol = match ($currency) {
         'INR' => '₹',
-        'USD' => '$',
-        'EUR' => '€',
-        default => $currency . ' ',
+        'USD' => '₹',
+        'EUR' => '₹',
+        default => '₹',
     };
     return $symbol . number_format($amount, 2);
+}
+
+/**
+ * Format a job salary string ensuring Rupee (₹) symbol.
+ */
+function formatSalary(?string $salary): string
+{
+    if (!$salary || trim($salary) === '') return '';
+    $s = trim($salary);
+
+    // Replace dollar signs with rupee
+    $s = str_replace('$', '₹', $s);
+    $s = preg_replace('/\bUSD\b/i', '₹', $s);
+    $s = preg_replace('/\bdollars?\b/i', '₹', $s);
+
+    // If pure number like 35000 or 600000, add ₹ and number format
+    if (preg_match('/^\d+$/', $s)) {
+        return '₹' . number_format((float)$s);
+    }
+
+    // If numeric range like 35000-50000 or 35000 - 50000
+    if (preg_match('/^(\d+)\s*[-–]\s*(\d+)$/', $s, $matches)) {
+        return '₹' . number_format((float)$matches[1]) . ' - ₹' . number_format((float)$matches[2]);
+    }
+
+    // If starts with digit like 6-10 LPA or 25000/month
+    if (preg_match('/^\d/', $s)) {
+        return '₹' . $s;
+    }
+
+    return $s;
 }
 
 /**

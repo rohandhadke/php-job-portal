@@ -18,12 +18,28 @@ class ApplicationController
             redirect('/employer/jobs');
         }
 
-        $applicants = Job::getApplicants((int) $id);
+        $sort   = trim($_GET['sort'] ?? 'newest');
+        $status = !empty($_GET['status']) ? trim($_GET['status']) : null;
+
+        $applicants = Job::getApplicants((int) $id, $sort, $status);
+        $allApps    = Job::getApplicants((int) $id, 'newest', null);
+
+        $counts = [
+            'all'         => count($allApps),
+            'applied'     => count(array_filter($allApps, fn($a) => $a['status'] === 'applied')),
+            'shortlisted' => count(array_filter($allApps, fn($a) => $a['status'] === 'shortlisted')),
+            'interview'   => count(array_filter($allApps, fn($a) => $a['status'] === 'interview')),
+            'offer'       => count(array_filter($allApps, fn($a) => $a['status'] === 'offer')),
+            'rejected'    => count(array_filter($allApps, fn($a) => $a['status'] === 'rejected')),
+        ];
 
         view('jobs/applicants', [
-            'pageTitle'  => 'Applicants — ' . $job['title'],
-            'job'        => $job,
-            'applicants' => $applicants,
+            'pageTitle'    => 'Applicants — ' . $job['title'],
+            'job'          => $job,
+            'applicants'   => $applicants,
+            'counts'       => $counts,
+            'currentSort'  => $sort,
+            'currentStatus'=> $status,
         ]);
     }
 

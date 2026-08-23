@@ -14,10 +14,33 @@ $router->get('/', 'pages.PageController@home');
 $router->get('/page/{slug}', 'pages.PageController@show');
 
 // ─── Auth (guests only for login/register) ──────────────────
+// Candidate / Student Auth
 $router->get('/login', 'auth.AuthController@loginForm', ['guest']);
 $router->post('/login', 'auth.AuthController@login', ['guest']);
 $router->get('/register', 'auth.AuthController@registerForm', ['guest']);
 $router->post('/register', 'auth.AuthController@register', ['guest']);
+$router->get('/register/verify-otp', 'auth.AuthController@verifyOtpForm', ['guest']);
+$router->post('/register/verify-otp', 'auth.AuthController@verifyOtp', ['guest']);
+$router->get('/register/resend-otp', 'auth.AuthController@resendOtp', ['guest']);
+
+// Google One-Click OAuth
+$router->get('/auth/google', 'auth.GoogleAuthController@redirect');
+$router->get('/auth/google/callback', 'auth.GoogleAuthController@callback');
+
+// Secure Admin Gateway
+$router->get('/admin/login', 'auth.AuthController@adminLoginForm', ['guest']);
+$router->post('/admin/login', 'auth.AuthController@adminLogin', ['guest']);
+
+// College Placement Portal
+$router->get('/college/login', 'auth.AuthController@collegeLoginForm', ['guest']);
+$router->post('/college/login', 'auth.AuthController@collegeLogin', ['guest']);
+
+// Employer / Recruiter Hub
+$router->get('/employer/login', 'auth.AuthController@employerLoginForm', ['guest']);
+$router->post('/employer/login', 'auth.AuthController@employerLogin', ['guest']);
+$router->get('/employer/register', 'auth.AuthController@employerRegisterForm', ['guest']);
+$router->post('/employer/register', 'auth.AuthController@employerRegister', ['guest']);
+
 $router->get('/logout', 'auth.AuthController@logout', ['auth']);
 
 // ─── Dashboard (redirects based on role) ────────────────────
@@ -28,19 +51,27 @@ $router->group(['auth', 'role:student'], function($router) {
     $router->get('/student/dashboard', 'students.StudentController@dashboard');
     $router->get('/student/profile', 'students.StudentController@profile');
     $router->post('/student/profile', 'students.StudentController@updateProfile');
+    $router->post('/student/profile/add-education', 'students.StudentController@addEducation');
+    $router->post('/student/profile/delete-education', 'students.StudentController@deleteEducation');
+    $router->post('/student/profile/add-project', 'students.StudentController@addProject');
+    $router->post('/student/profile/delete-project', 'students.StudentController@deleteProject');
+    $router->post('/student/profile/add-experience', 'students.StudentController@addExperience');
+    $router->post('/student/profile/delete-experience', 'students.StudentController@deleteExperience');
+    $router->post('/student/profile/add-certification', 'students.StudentController@addCertification');
+    $router->post('/student/profile/delete-certification', 'students.StudentController@deleteCertification');
     $router->get('/student/applications', 'students.StudentController@applications');
     $router->get('/student/saved-jobs', 'students.StudentController@savedJobs');
     $router->get('/student/notifications', 'students.StudentController@notifications');
 });
 
-// ─── Employer Dashboard & Profile Only ──────────────────────
+// ─── Employer Dashboard & Profile ───────────────────────────
 $router->group(['auth', 'role:employer'], function($router) {
     $router->get('/employer/dashboard', 'employers.EmployerController@dashboard');
     $router->get('/employer/profile', 'employers.EmployerController@profile');
     $router->post('/employer/profile', 'employers.EmployerController@updateProfile');
 });
 
-// ─── Employer & Admin Job Management Routes ──────────────────
+// ─── Employer & Admin Job & Candidate Management Routes ──────
 $router->group(['auth', 'role:admin|employer'], function($router) {
     $router->get('/employer/jobs', 'employers.EmployerController@jobs');
     $router->get('/employer/jobs/create', 'jobs.JobController@create');
@@ -49,7 +80,16 @@ $router->group(['auth', 'role:admin|employer'], function($router) {
     $router->post('/employer/jobs/{id}/update', 'jobs.JobController@update');
     $router->get('/employer/jobs/{id}/applicants', 'jobs.ApplicationController@index');
     $router->post('/employer/applications/{id}/status', 'jobs.ApplicationController@updateStatus');
+
+    // Recruiter Candidate Discovery & Engagement
+    $router->get('/employer/candidates', 'employers.EmployerController@candidates');
+    $router->get('/employer/candidates/{id}', 'employers.EmployerController@candidateDetail');
+    $router->post('/employer/candidates/{id}/invite', 'employers.EmployerController@inviteCandidate');
 });
+
+// ─── Shareable Candidate Public Profiles ────────────────────
+$router->get('/profile/{id}', 'students.StudentController@publicProfile');
+$router->get('/candidate/{id}', 'students.StudentController@publicProfile');
 
 // ─── Jobs (public browsing) ─────────────────────────────────
 $router->get('/jobs', 'jobs.JobController@index');

@@ -59,19 +59,43 @@ class EmployerProfile
     }
 
     /**
-     * Get employer's jobs with application counts.
+     * Get employer's jobs with application counts, status filtering, and sorting.
      */
-    public static function getJobs(int $userId): array
+    public static function getJobs(int $userId, ?string $status = null, string $sort = 'newest'): array
     {
-        return db()->fetchAll(
-            "SELECT j.*, COUNT(ja.id) AS applicant_count
-             FROM jobs j
-             LEFT JOIN job_applications ja ON ja.job_id = j.id
-             WHERE j.employer_id = ?
-             GROUP BY j.id
-             ORDER BY j.created_at DESC",
-            [$userId]
-        );
+        $sql = "SELECT j.*, COUNT(ja.id) AS applicant_count
+                FROM jobs j
+                LEFT JOIN job_applications ja ON ja.job_id = j.id
+                WHERE j.employer_id = ?";
+        $params = [$userId];
+
+        if (!empty($status)) {
+            $sql .= " AND j.status = ?";
+            $params[] = $status;
+        }
+
+        $sql .= " GROUP BY j.id";
+
+        switch ($sort) {
+            case 'oldest':
+                $sql .= " ORDER BY j.created_at ASC";
+                break;
+            case 'applicants_desc':
+                $sql .= " ORDER BY applicant_count DESC, j.created_at DESC";
+                break;
+            case 'title_asc':
+                $sql .= " ORDER BY j.title ASC";
+                break;
+            case 'deadline_asc':
+                $sql .= " ORDER BY (j.deadline IS NULL), j.deadline ASC, j.created_at DESC";
+                break;
+            case 'newest':
+            default:
+                $sql .= " ORDER BY j.created_at DESC";
+                break;
+        }
+
+        return db()->fetchAll($sql, $params);
     }
 
     /**
